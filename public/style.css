@@ -405,7 +405,6 @@ label {
     height: auto;
     border-radius: var(--corner-rounding);
     margin: 20px;
-    cursor: pointer;
 }
 
 /* Rule for small screens */

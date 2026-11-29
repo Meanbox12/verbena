@@ -9,7 +9,7 @@ app.disable("x-powered-by");
 
 const PORT = 4000;
 const INDEX_FILE = path.join(__dirname, "public", "index.html");
-const FILE_SIZE_LIMIT = 1000000;
+const FILE_SIZE_LIMIT = 1000000000;
 
 const upload = multer({ dest: "public/uploads/temp/", limits: { fileSize: FILE_SIZE_LIMIT } });
 let db;

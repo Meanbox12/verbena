@@ -147,6 +147,7 @@ function populatePostPage(id, title, content, created_at, modified_at) {
         });
 
         i.style.cursor = "pointer";
+        i.setAttribute("title", i.getAttribute("alt"));
     }
 }
 
@@ -244,12 +245,12 @@ function populateListPage(posts) {
         });
 
         i.style.cursor = "pointer";
+        i.setAttribute("title", i.getAttribute("alt"));
     }
 
     listPagePopulated = true;
 }
 
-// TODO: Redo this to handle the new ways posts can be populated
 /**
  * Shows the List page.
  * @param {boolean} history Whether to log this action in browser history.
@@ -470,7 +471,7 @@ function toggleEditPageModal(modal) {
  * @param {number} type 
  * @param {string} title 
  * @param {string} content 
- * @returns {string} The new post's ID.
+ * @returns {Promise<string>} The new post's ID.
  */
 async function createPost(type, title, content) {
 
@@ -503,7 +504,7 @@ async function createPost(type, title, content) {
  * @param {number} type 
  * @param {string} title 
  * @param {string} content 
- * @returns The modified post's ID.
+ * @returns {Promise<string>} The modified post's ID.
  */
 async function modifyPost(id, type, title, content) {
 
@@ -536,7 +537,7 @@ async function modifyPost(id, type, title, content) {
 /**
  * Deletes an existing post on the server.
  * @param {number} id 
- * @returns {boolean} true if the deletion is successful.
+ * @returns {Promise<boolean>} true if the deletion is successful.
  */
 async function deletePost(id) {
     let response = await fetch("/api/delete/" + id, {
@@ -559,16 +560,25 @@ async function deletePost(id) {
 
 /**
  * Uploads a file to the server.
- * @param {File} file 
- * @returns The server's response.
+ * @param {FormData} file FormData containing the file.
+ * @returns {Promise<string>} The path to the uploaded file.
  */
 async function uploadFile(file) {
+
     let response = await fetch("/api/upload", {
         method: "POST",
         body: file
     });
 
-    return response;
+    if (response) {
+        if (response.status == 200 || response.status == 201) {
+            return await response.text();
+        } else {
+            throw new Error("An error occurred:\n" + await response.text());
+        }
+    } else {
+        throw new Error("An unknown error occurred.");
+    }
 }
 
 /**
@@ -765,30 +775,18 @@ editPageUploadSave.addEventListener("click", async function () {
     let formData = new FormData();
     formData.append("file", editPageUploadInput.files[0]);
 
-    let response = await uploadFile(formData);
+    try {
+        let path = await uploadFile(formData);
 
-    if (response.status == 201) {
-        let resText = await response.text();
-        let imageCode = `<img src="${resText}" alt="${editPageUploadAlt.value}">`;
+        let imageCode = `<img src="${path}" alt="${editPageUploadAlt.value}">`;
 
-        editPageUploadResponse.innerText = "Uploaded the file.";
         editPageUploadCode.innerText = imageCode;
-        editPageUploadPreview.setAttribute("src", resText);
+        editPageUploadPreview.setAttribute("src", path);
         editPageUploadPreview.style.display = "block";
 
-    } else if (response.status == 200) {
-        let resText = await response.text();
-        let imageCode = `<img src="${resText}" alt="${editPageUploadAlt.value}">`;
-
-        editPageUploadResponse.innerText = "File is already on the server.";
-        editPageUploadCode.innerText = imageCode;
-        editPageUploadPreview.setAttribute("src", resText);
-        editPageUploadPreview.style.display = "block";
-
-    } else if (response.status == 400 || response.status == 500) {
-        editPageUploadCode.innerText = "An error occured when uploading the file.\n" + await response.text();
-    } else {
-        editPageUploadCode.innerText = "An unknown error occurred.";
+    } catch (err) {
+        console.error(err);
+        editPageUploadCode.innerText = err.message;
     }
 });
 
