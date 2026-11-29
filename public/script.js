@@ -603,9 +603,6 @@ async function search(type, query, startDate, endDate) {
         throw new Error("Search queries must have a type and a query.");
     }
 
-    console.log("Got a start date " + startDate);
-    console.log("Got an end date " + endDate);
-
     let response = await fetch(`/api/search?type=${type}&query=${query}${!Number.isNaN(startDate) ? "&startDate=" + startDate : ""}${!Number.isNaN(endDate) ? "&endDate=" + endDate : ""}`);
 
     if (response.status == 200) {
@@ -829,10 +826,6 @@ searchPageSubmit.addEventListener("click", async function () {
     let type = Number.parseInt(searchPageTypeSelect.value);
     let startDate = new Date(searchPageStartSelect.value).getTime();
     let endDate = new Date(searchPageEndSelect.value).getTime();
-    console.log(query);
-    console.log(type);
-    console.log(startDate);
-    console.log(endDate);
 
     // TODO: Set the href to /search?... (and somehow show listPage at the same time?)
     showListPage(true, await search(type, query, startDate, endDate));
