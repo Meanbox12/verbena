@@ -318,10 +318,52 @@ app.get("/api/search", (req, res) => {
         return res.status(400).send("Search queries must have a type and a query.");
     }
 
+    let queryStr = queryParams.query;
     let type = queryParams.type;
+    let startDate = queryParams.startDate;
+    let endDate = queryParams.endDate;
+
+    let dbString = "SELECT * FROM posts WHERE ";
+    let dbStringParams = [`%${queryStr}%`];
+
+    console.log(dbStringParams);
 
     if (type == 1) {
-        db.all("SELECT * FROM posts WHERE LOWER(title) LIKE LOWER(?)", [`%${req.query.query}%`], (err, row) => {
+        dbString += "(LOWER(title) LIKE LOWER(?))";
+    } else if (type == 2) {
+        dbString += "(LOWER(content) LIKE LOWER(?))";
+    } else if (type == 3) {
+        dbString += "(LOWER(title) LIKE LOWER(?) OR LOWER(content) LIKE LOWER(?))";
+        dbStringParams.push(`%${queryStr}%`);
+    } else {
+        return res.status(400).send("Invalid search type.");
+    }
+
+    if (startDate) {
+        dbString += " AND (created_at >= ?)";
+        dbStringParams.push(startDate);
+    }
+
+    if (endDate) {
+        dbString += " AND (created_at <= ?)"
+        dbStringParams.push(endDate);
+    }
+
+    console.log(dbString);
+    console.log(dbStringParams);
+
+    db.all(dbString, dbStringParams, (err, row) => {
+        if (err) {
+            console.error(err.message);
+            return res.status(500).send(err.message);
+        }
+
+        return res.status(200).json(row);
+    });
+
+    /*
+    if (type == 1) {
+        db.all("SELECT * FROM posts WHERE LOWER(title) LIKE LOWER(?)", [`%${queryStr}%`], (err, row) => {
             if (err) {
                 console.error(err.message);
                 return res.status(500).send(err.message);
@@ -330,7 +372,7 @@ app.get("/api/search", (req, res) => {
             return res.status(200).json(row);
         });
     } else if (type == 2) {
-        db.all("SELECT * FROM posts WHERE LOWER(content) LIKE LOWER(?)", [`%${req.query.query}%`], (err, row) => {
+        db.all("SELECT * FROM posts WHERE LOWER(content) LIKE LOWER(?)", [`%${queryStr}%`], (err, row) => {
             if (err) {
                 console.error(err.message);
                 return res.status(500).send(err.message);
@@ -339,7 +381,7 @@ app.get("/api/search", (req, res) => {
             return res.status(200).json(row);
         });
     } else if (type == 3) {
-        db.all("SELECT * FROM posts WHERE LOWER(title) LIKE LOWER(?) OR LOWER(content) LIKE LOWER(?)", [`%${req.query.query}%`, `%${req.query.query}%`], (err, row) => {
+        db.all("SELECT * FROM posts WHERE LOWER(title) LIKE LOWER(?) OR LOWER(content) LIKE LOWER(?)", [`%${queryStr}%`, `%${queryStr}%`], (err, row) => {
             if (err) {
                 console.error(err.message);
                 return res.status(500).send(err.message);
@@ -347,9 +389,8 @@ app.get("/api/search", (req, res) => {
 
             return res.status(200).json(row);
         });
-    } else {
-        return res.status(400).send("Invalid search type.");
     }
+        */
 });
 
 app.get("/api/posts", (req, res) => {
