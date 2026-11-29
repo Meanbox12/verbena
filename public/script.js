@@ -56,6 +56,14 @@ const editPageUploadAlt = document.getElementById("edit-page-upload-alt");
 const editPageEmpty = document.getElementById("edit-page-empty");
 
 const searchPageReturn = document.getElementById("search-page-return");
+const searchPageInput = document.getElementById("search-page-input");
+const searchPageInputClear = document.getElementById("search-page-input-clear");
+const searchPageTypeSelect = document.getElementById("search-page-type-select");
+const searchPageStartSelect = document.getElementById("search-page-start-select");
+const searchPageStartClear = document.getElementById("search-page-start-clear");
+const searchPageEndSelect = document.getElementById("search-page-end-select");
+const searchPageEndClear = document.getElementById("search-page-end-clear");
+const searchPageSubmit = document.getElementById("search-page-submit");
 
 const errorPageText = document.getElementById("error-page-text");
 const errorPageReturn = document.getElementById("error-page-return");
@@ -582,24 +590,23 @@ async function uploadFile(file) {
 }
 
 /**
- * Searches for posts which contain a string in their title.
- * @param {string} title 
- * @returns {Promise} A JSON object containing all posts that fit the search criteria.
+ * Searches for posts that meet the criteria.
+ * @param {number} type 1 = Titles, 2 = Content, 3 = Both
+ * @param {string} query 
+ * @param {Date} startDate 
+ * @param {Date} endDate 
+ * @returns {Promise<JSON>} Matching posts in a JSON object.
  */
-async function searchTitle(title) {
+async function search(type, query, startDate, endDate) {
 
-    let response = await fetch("/api/search/" + title);
+    if (!type || !query) {
+        throw new Error("Search queries must have a type and a query.");
+    }
+
+    let response = await fetch(`/api/search?type=${type}&query=${query}${startDate ? "?startDate=" + startDate : ""}${endDate ? "?endDate=" + endDate : ""}`);
 
     if (response.status == 200) {
-
-        let body = await response.json();
-
-        if (body == "") {
-            return "";
-        } else {
-            return body;
-        }
-
+        return await response.json();
     } else {
         throw new Error("Search Error: " + response.status + " - " + await response.text());
     }
@@ -625,7 +632,7 @@ async function getAllPosts() {
 async function populateSearch() {
     if (headerSearchbar.value && headerSearchbar.value != "") {
 
-        let searchObject = await searchTitle(headerSearchbar.value);
+        let searchObject = await search(1, headerSearchbar.value);
 
         if (searchObject != "") {
             showListPage(true, searchObject);
@@ -809,6 +816,24 @@ editPageSave.addEventListener("click", async function () {
 });
 
 searchPageReturn.addEventListener("click", handleReturn);
+
+searchPageSubmit.addEventListener("click", async function () {
+    if (searchPageInput.value == "") {
+        return;
+    }
+
+    let query = searchPageInput.value;
+    let type = Number.parseInt(searchPageTypeSelect.value);
+    let startDate = searchPageStartSelect.value;
+    let endDate = searchPageEndSelect.value;
+    console.log(query);
+    console.log(type);
+    console.log(startDate);
+    console.log(endDate);
+
+    // TODO: Set the href to /search?... (and somehow show listPage at the same time?)
+    showListPage(true, await search(type, query));
+});
 
 errorPageReturn.addEventListener("click", handleReturn);
 

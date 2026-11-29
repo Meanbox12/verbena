@@ -74,7 +74,8 @@
                 <div id="edit-page-header">
                     <div>
                         <button class="normal-text text-button" id="edit-page-return">Home</button>
-                        <button class="normal-text text-button" id="edit-page-post-return" style="display: none;"></button>
+                        <button class="normal-text text-button" id="edit-page-post-return"
+                            style="display: none;"></button>
                     </div>
                     <div>
                         <button id="edit-page-inputs-open" class="small-text text-button">Editor</button>
@@ -149,6 +150,29 @@
                 <button class="normal-text text-button" id="search-page-return">Home</button>
                 <p class="large-text page-title">Advanced Search</p>
                 <hr>
+
+                <label for="search-page-input" class="normal-text">Query:</label>
+                <textarea class="normal-text text-input" id="search-page-input"
+                    placeholder="Type something..."></textarea>
+                <br>
+                <button class="small-text text-button" id="search-page-input-clear">Clear</button>
+
+                <label for="search-page-type-select" class="normal-text">In:</label>
+                <select id="search-page-type-select" class="normal-text text-button">
+                    <option value="1" selected>Titles</option>
+                    <option value="2">Content</option>
+                    <option value="3">Titles and Content</option>
+                </select>
+
+                <label class="normal-text" for="search-page-start-select">From:</label>
+                <input class="normal-text text-input" id="search-page-start-select" type="date">
+                <button class="small-text text-button" id="search-page-start-clear">Clear</button>
+
+                <label class="normal-text" for="search-page-end-select">To:</label>
+                <input class="normal-text text-input" id="search-page-end-select" type="date">
+                <button class="small-text text-button" id="search-page-end-clear">Clear</button>
+
+                <button class="large-text text-button" id="search-page-submit">Search</button>
             </div>
 
             <div id="error-page" class="page" style="display: none;">

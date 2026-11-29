@@ -91,6 +91,10 @@ hr {
     background-color: var(--border-color);
 }
 
+textarea {
+    box-sizing: border-box;
+}
+
 #header {
     height: 20vh;
     display: flex;
@@ -245,14 +249,16 @@ hr {
     box-sizing: border-box;
 }
 
-#edit-page-inputs>label,
-#edit-page-upload>label {
+#edit-page-inputs label,
+#edit-page-upload label,
+#search-page label {
     display: block;
     margin-top: 20px;
 }
 
 #edit-page-save,
-#edit-page-upload-save {
+#edit-page-upload-save,
+#search-page-submit {
     display: block;
     margin-top: 20px;
 }
@@ -328,6 +334,14 @@ label {
 
 #edit-page-preview-container {
     overflow-wrap: anywhere;
+}
+
+#search-page textarea {
+    max-width: 100%;
+}
+
+#search-page-type-select:active {
+    background-color: var(--button-color);
 }
 
 /* Default */
