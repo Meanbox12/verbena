@@ -17,21 +17,9 @@ let db;
 app.use(express.static(path.join(__dirname, "/public")));
 app.use(express.json());
 
-// My spot to run random SQL commands
-const randomCommand = "";
-if (randomCommand != "") {
-    db.run(randomCommand, (err) => {
-        if (err) {
-            return console.error("error: " + err.message);
-        }
-        console.log("Did the thing");
-    });
-}
-
 /**
  * Loads Verbena's SQLite database from a file.
  * @param {String} fileName The filename to load the database from.
- * @returns An error if the tables fail to load, or true if they load successfully.
  */
 async function loadDatabase(fileName) {
     db = new sqlite3.Database(fileName);
@@ -55,50 +43,22 @@ async function loadDatabase(fileName) {
     )
     `
 
-    db.run(postsTableCommand, (err) => {
-        if (err) {
-            return err;
-        }
-    });
-
-    db.run(infoTableCommand, (err) => {
-        if (err) {
-            return err;
-        }
-    });
+    await dbRun(postsTableCommand);
+    await dbRun(infoTableCommand);
 
     let updatedCount = await getPostCount();
-
-    // Update the row count
-    db.run("UPDATE sqlite_sequence SET seq = ? WHERE name = ?", [updatedCount, "posts"], async (err) => {
-        if (err) {
-            console.error(err.message);
-            return;
-        }
-
-        console.log("Updated the post count to " + updatedCount);
-    });
-
-    return true;
+    await dbRun("UPDATE sqlite_sequence SET seq = ? WHERE name = ?", [updatedCount, "posts"]);
+    console.log("Updated the post count to " + updatedCount);
 }
 
 /**
  * Gets the current post count.
- * @returns {Promise} A Promise that resolves to the current post count.
+ * @returns {Promise<number>} 
  */
 async function getPostCount() {
-
-    return new Promise((resolve, reject) => {
-        db.get("SELECT COUNT() FROM posts", (err, count) => {
-            if (err) {
-                console.error(err.message);
-                return reject(err);
-            }
-
-            let parsedCount = Number.parseInt(count["COUNT()"]);
-            resolve(parsedCount);
-        });
-    });
+    let countObj = await dbGet("SELECT COUNT() FROM posts");
+    let parsedCount = Number.parseInt(countObj["COUNT()"]);
+    return parsedCount;
 }
 
 /**
@@ -122,10 +82,63 @@ function generateHex(length) {
     return hex;
 }
 
+/**
+ * Performs a db.run operation on the database.
+ * @param {string} command 
+ * @param {Array} args 
+ * @returns {Promise<boolean>} true if the operation is successful.
+ */
+async function dbRun(command, args) {
+    return new Promise((resolve, reject) => {
+        db.run(command, args, (err) => {
+            if (err) {
+                reject(err);
+            }
+
+            resolve(true);
+        });
+    });
+}
+
+/**
+ * Performs a db.get operation on the database.
+ * @param {string} command 
+ * @param {Array} args 
+ * @returns {Promise} The result of the operation if the operation is successful.
+ */
+async function dbGet(command, args) {
+    return new Promise((resolve, reject) => {
+        db.get(command, args, (err, result) => {
+            if (err) {
+                reject(err);
+            }
+
+            resolve(result);
+        });
+    });
+}
+
+/**
+ * Performs a db.all operation on the database.
+ * @param {string} command 
+ * @param {Array} args 
+ * @returns {Promise} The result of the operation if the operation is successful.
+ */
+async function dbAll(command, args) {
+    return new Promise((resolve, reject) => {
+        db.all(command, args, (err, result) => {
+            if (err) {
+                reject(err);
+            }
+
+            resolve(result);
+        });
+    });
+}
 
 /**
  * Generates a unique post ID that is not in use by any other post.
- * @returns {String}
+ * @returns {Promise<string>}
  */
 async function generatePostId() {
 
@@ -162,24 +175,18 @@ async function generatePostId() {
  * @param {Number} type
  * @param {String} title
  * @param {String} content
- * @returns {Promise} A Promise that will either resolve to the newly created post or an error message if the creation fails.
+ * @returns {Promise<JSON>} Rhe newly created post.
  */
 async function createPost(type, title, content) {
 
     let time = Date.now();
     let id = await generatePostId();
 
-    return new Promise((resolve, reject) => {
-        db.get("INSERT INTO posts (id, type, title, content, created_at, modified_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING *", [id, type, title, content, time, time], (err, row) => {
-            if (err) {
-                return reject(err);
-            }
+    let postJSON = await dbGet("INSERT INTO posts (id, type, title, content, created_at, modified_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING *", [id, type, title, content, time, time]);
 
-            resolve(row);
+    console.log("Created a new post with ID " + postJSON.id);
 
-            console.log("Created a new post with ID " + row.id);
-        });
-    });
+    return postJSON;
 }
 
 /**
@@ -355,65 +362,55 @@ app.get("/api/search", (req, res) => {
         }
     }
 
-    db.all(dbString, dbStringParams, (err, row) => {
+    db.all(dbString, dbStringParams, (err, rows) => {
         if (err) {
             console.error(err.message);
             return res.status(500).send(err.message);
         }
 
-        return res.status(200).json(row);
+        return res.status(200).json(rows);
     });
 });
 
-app.get("/api/posts", (req, res) => {
-    db.all("SELECT * FROM posts WHERE type = 1", (err, content) => {
-        if (err) {
-            res.status(500).send(err.message);
-            return console.error(err.message);
-        }
-
-        res.status(200).json(content);
-    });
+app.get("/api/posts", async (req, res) => {
+    try {
+        res.status(200).send(await dbAll("SELECT * FROM posts WHERE type = 1"));
+    } catch (err) {
+        console.error(err);
+        res.status(500).send(err.message);
+    }
 });
 
-app.get("/api/postcount", (req, res) => {
-    db.get("SELECT COUNT() FROM posts WHERE type = 1", (err, count) => {
-        if (err) {
-            return console.error(err.message);
-        }
-
-        res.send(count["COUNT()"]);
-    });
+app.get("/api/postcount", async (req, res) => {
+    try {
+        res.status(200).send(await dbGet("SELECT COUNT() FROM posts WHERE type = 1"));
+    } catch (err) {
+        console.error(err);
+        res.status(500).send(err.message);
+    }
 });
 
-app.get("/api/info/:infoid", (req, res) => {
-
-    db.get("SELECT content FROM info WHERE id = ?", [req.params.infoid], (err, row) => {
-        if (err) {
-            return console.error(err.message);
-        }
-
-        if (row) {
-            res.json(row);
+app.get("/api/info/:infoid", async (req, res) => {
+    try {
+        let info = await dbGet("SELECT content FROM info WHERE id = ?", [req.params.infoid]);
+        if (!info) {
+            res.status(400).send("Invalid Info ID.");
         } else {
-            res.send("Invalid request.");
+            res.status(200).send(info);
         }
-    });
+    } catch (err) {
+        console.error(err);
+        res.status(500).send(err.message);
+    }
 });
 
-app.get("/api/info", (req, res) => {
-
-    db.all("SELECT * FROM info", (err, content) => {
-        if (err) {
-            return console.error(err.message);
-        }
-
-        if (content) {
-            res.json(content);
-        } else {
-            res.send("Invalid request.");
-        }
-    });
+app.get("/api/info", async (req, res) => {
+    try {
+        res.status(200).send(await dbAll("SELECT * FROM info"));
+    } catch (err) {
+        console.error(err);
+        res.status(500).send(err.message);
+    }
 });
 
 /**
@@ -482,13 +479,11 @@ app.get("/", (req, res) => {
 });
 
 app.listen(PORT, async function () {
-
-    let dbStatus = await loadDatabase("verbena.db");
-
-    if (dbStatus) {
+    try {
+        await loadDatabase("verbena.db");
         console.log("Databases were successfully loaded.");
-    } else {
-        console.log("An error occured when loading databases: " + dbStatus.message);
+    } catch (err) {
+        console.error(err.message);
         return;
     }
 

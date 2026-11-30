@@ -710,7 +710,10 @@ editPageLoad.addEventListener("click", async function () {
         } catch (err) {
             console.error(err);
             editPageIdInput.value = "";
+            editPagePostReturn.style.display = "none";
         }
+    } else {
+        editPagePostReturn.style.display = "none";
     }
 });
 
