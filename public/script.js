@@ -371,6 +371,26 @@ function showError(err) {
     showErrorPage(err);
 }
 
+// TODO: Return JSON instead of full response
+async function fetchApi(endpoint, data) {
+
+    let response = await fetch("/api/" + endpoint, data);
+
+    if (response) {
+
+        console.log(`/api/${endpoint}: Status Code ${response.status}`);
+
+        if (response.ok) {
+            return response;
+        } else {
+            throw new Error("Error: " + await response.text());
+        }
+    } else {
+        throw new Error(`/api/${endpoint}: Server did not respond.`);
+    }
+
+}
+
 /**
  * Pushes a new state to the window history.
  * @param {string} url The URL that should be displayed.
@@ -390,20 +410,17 @@ async function getPost(id) {
     let postRaw;
 
     if (id == "sidebar") {
-        postRaw = await fetch("/api/info/4");
+        postRaw = await fetchApi("info/4");
     } else {
-        postRaw = await fetch("/api/post/" + id);
+        postRaw = await fetchApi(`post/${id}`);
     }
 
-    let type = postRaw.headers.get("content-type");
-
-    if (type.includes("application/json")) {
+    if (postRaw.status == 200) {
         let post = await postRaw.json();
         return post;
     } else {
         throw new Error(await postRaw.text());
     }
-
 }
 
 /**
@@ -411,7 +428,7 @@ async function getPost(id) {
  * @returns {number}
  */
 async function getPostCount() {
-    return Number.parseInt(await (await fetch("/api/postcount")).text());
+    return Number.parseInt(await (await fetchApi("postcount")).text());
 }
 
 /**
@@ -419,7 +436,7 @@ async function getPostCount() {
  */
 async function populateHeader() {
 
-    let info = await (await fetch("/api/info")).json();
+    let info = await (await fetchApi("info")).json();
 
     let title = info[0].content;
     let subtitle = info[1].content;
@@ -437,7 +454,7 @@ async function populateHeader() {
  * Populates the site's sidebar.
  */
 async function populateSidebar() {
-    let sidebarPost = await (await fetch("/api/info/4")).json();
+    let sidebarPost = await getPost("sidebar");
 
     sidebar.innerHTML = parseMarkdown(sidebarPost.content);
 }
@@ -482,8 +499,7 @@ function toggleEditPageModal(modal) {
  * @returns {Promise<string>} The new post's ID.
  */
 async function createPost(type, title, content) {
-
-    let response = await fetch("/api/create", {
+    let response = await fetchApi("create", {
         method: "POST",
         headers: {
             "Content-type": "application/json"
@@ -491,19 +507,7 @@ async function createPost(type, title, content) {
         body: JSON.stringify({ "type": type, "title": title, "content": content }),
     });
 
-    if (response) {
-
-        let responseText = await response.text();
-
-        if (response.status == 201) {
-            return responseText;
-        } else {
-            throw new Error("An error occured:\n" + responseText);
-        }
-
-    } else {
-        throw new Error("An unknown error occured.");
-    }
+    return response.text();
 }
 
 /**
@@ -516,6 +520,17 @@ async function createPost(type, title, content) {
  */
 async function modifyPost(id, type, title, content) {
 
+    let response = await fetchApi("modify/" + id, {
+        method: "PUT",
+        headers: {
+            "Content-type": "application/json"
+        },
+        body: JSON.stringify({ "id": id, "type": type, "title": title, "content": content }),
+    });
+
+    return await response.text();
+
+    /*
     let response = await fetch("/api/modify/" + id, {
         method: "PUT",
         headers: {
@@ -540,6 +555,7 @@ async function modifyPost(id, type, title, content) {
     } else {
         throw new Error("An unknown error occured.");
     }
+        */
 }
 
 /**
@@ -548,6 +564,15 @@ async function modifyPost(id, type, title, content) {
  * @returns {Promise<boolean>} true if the deletion is successful.
  */
 async function deletePost(id) {
+
+    let response = await fetchApi("delete/" + id, {
+        method: "DELETE"
+    });
+
+    return await response.text();
+
+    /*
+
     let response = await fetch("/api/delete/" + id, {
         method: "DELETE"
     });
@@ -564,6 +589,7 @@ async function deletePost(id) {
     } else {
         throw new Error("An unknown error occurred.");
     }
+        */
 }
 
 /**
@@ -573,6 +599,14 @@ async function deletePost(id) {
  */
 async function uploadFile(file) {
 
+    let response = await fetchApi("upload", {
+        method: "POST",
+        body: file
+    });
+
+    return await response.text();
+
+    /*
     let response = await fetch("/api/upload", {
         method: "POST",
         body: file
@@ -587,6 +621,7 @@ async function uploadFile(file) {
     } else {
         throw new Error("An unknown error occurred.");
     }
+        */
 }
 
 /**
@@ -603,6 +638,11 @@ async function search(type, query, startDate, endDate) {
         throw new Error("Search queries must have a type and a query.");
     }
 
+    let response = await fetchApi(`search?type=${type}&query=${query}${!Number.isNaN(Number.parseFloat(startDate)) ? "&startDate=" + startDate : ""}${!Number.isNaN(Number.parseFloat(endDate)) ? "&endDate=" + endDate : ""}`);
+
+    return await response.json();
+
+    /*
     let response = await fetch(`/api/search?type=${type}&query=${query}${!Number.isNaN(Number.parseFloat(startDate)) ? "&startDate=" + startDate : ""}${!Number.isNaN(Number.parseFloat(endDate)) ? "&endDate=" + endDate : ""}`);
 
     if (response.status == 200) {
@@ -610,13 +650,20 @@ async function search(type, query, startDate, endDate) {
     } else {
         throw new Error("Search Error: " + response.status + " - " + await response.text());
     }
+        */
 }
 
 /**
  * Gets a list of all the posts on the server as a JSON object.
- * @returns {Promise}
+ * @returns {Promise<JSON>}
  */
 async function getAllPosts() {
+
+    let response = await fetchApi("posts");
+
+    return await response.json();
+
+    /*
     let response = await fetch("/api/posts");
 
     if (response.status == 200) {
@@ -624,6 +671,7 @@ async function getAllPosts() {
     } else {
         throw new Error(await response.text());
     }
+        */
 }
 
 /**
