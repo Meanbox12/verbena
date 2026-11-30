@@ -314,8 +314,6 @@ app.get("/api/search", (req, res) => {
 
     let queryParams = req.query;
 
-    console.log(queryParams);
-
     if (!(queryParams?.query && queryParams?.type)) {
         return res.status(400).send("Search queries must have a type and a query.");
     }
@@ -356,9 +354,6 @@ app.get("/api/search", (req, res) => {
             return res.status(400).send("End Date must be a number.");
         }
     }
-
-    console.log(dbString);
-    console.log(dbStringParams);
 
     db.all(dbString, dbStringParams, (err, row) => {
         if (err) {

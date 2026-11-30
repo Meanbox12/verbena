@@ -733,8 +733,8 @@ editPageContentInput.addEventListener("input", function () {
 });
 
 editPageUploadAlt.addEventListener("input", function () {
-    let imgCodeList = editPageUploadCode.innerText.split("\"");
-    editPageUploadCode.innerText = `<img src="${imgCodeList[1]}" alt="${editPageUploadAlt.value}">`;
+    let imgCode = editPageUploadCode.innerText.split("]").at(-1);
+    editPageUploadCode.innerText = `![${editPageUploadAlt.value}]${imgCode}`;
 });
 
 postPageDelete.addEventListener("click", async function () {
