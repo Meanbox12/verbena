@@ -115,7 +115,11 @@ function showImageViewer(image) {
  * Handles a Return button press.
  */
 async function handleReturn() {
-    showListPage(true, (listPagePopulated ? null : await getAllPosts()));
+    try {
+        showListPage(true, (listPagePopulated ? null : await getAllPosts()));
+    } catch (err) {
+        showError(err);
+    }
 }
 
 /**
@@ -343,6 +347,13 @@ function showSearchPage(history) {
 
     searchPage.style.display = "block";
 
+    console.log(previousScroll);
+    
+    if (previousScroll != 0) {
+        window.scroll(0, previousScroll);
+        previousScroll = 0;
+    }
+
     if (history) {
         pushHistoryState("/search", 4);
     }
@@ -368,20 +379,23 @@ function showErrorPage(message) {
  */
 function showError(err) {
     console.error(err);
-    showErrorPage(err);
+    showErrorPage(err.message);
 }
 
+/**
+ * Fetches data from an API endpoint.
+ * @param {string} endpoint 
+ * @param {JSON} data 
+ * @returns {Promise} The data in the proper format.
+ * @throws Will throw an error if the server fails to respond, or responds with a status code above 400.
+ */
 async function fetchApi(endpoint, data) {
 
     let response = await fetch("/api/" + endpoint, data);
 
     if (response) {
-
-        console.log(`/api/${endpoint}: Status Code ${response.status}`);
-
         if (response.ok) {
             let contentType = response.headers.get("content-type");
-            console.log(contentType);
 
             if (contentType.includes("application/json")) {
                 return await response.json();
@@ -389,12 +403,11 @@ async function fetchApi(endpoint, data) {
                 return await response.text();
             }
         } else {
-            throw new Error("Error: " + await response.text());
+            throw new Error(`/api/${endpoint}: Status Code ${response.status} - ${await response.text()}`);
         }
     } else {
         throw new Error(`/api/${endpoint}: Server did not respond.`);
     }
-
 }
 
 /**
@@ -408,9 +421,9 @@ function pushHistoryState(url, page, data) {
 }
 
 /**
- * Fetches a post's info as JSON from the server.
+ * Fetches a post from the server.
  * @param {string} id
- * @returns {Promise}
+ * @returns {Promise<JSON>}
  */
 async function getPost(id) {
     if (id == "sidebar") {
@@ -425,13 +438,13 @@ async function getPost(id) {
  * @returns {number}
  */
 async function getPostCount() {
-    return Number.parseInt(await (await fetchApi("postcount")).text());
+    return Number.parseInt(await fetchApi("postcount"));
 }
 
 /**
- * Populates the site's header.
+ * Populates the site's header and sidebar.
  */
-async function populateHeader() {
+async function populateMargins() {
 
     let info = await fetchApi("info");
 
@@ -445,12 +458,7 @@ async function populateHeader() {
     headerSubtitle.innerHTML = subtitle;
     headerSearchbarLabel.innerHTML = "Search " + title;
     document.title = title;
-}
 
-/**
- * Populates the site's sidebar.
- */
-async function populateSidebar() {
     let sidebarPost = await getPost("sidebar");
 
     sidebar.innerHTML = parseMarkdown(sidebarPost.content);
@@ -576,7 +584,13 @@ async function getAllPosts() {
 async function populateSearch() {
     if (headerSearchbar.value && headerSearchbar.value != "") {
 
-        let searchObject = await search(1, headerSearchbar.value);
+        let searchObject;
+
+        try {
+            searchObject = await search(1, headerSearchbar.value);
+        } catch (err) {
+            showError(err);
+        }
 
         if (searchObject != "") {
             showListPage(false, searchObject);
@@ -585,7 +599,11 @@ async function populateSearch() {
             listPage.innerHTML = "<p class='large-text page-title'>No posts were found for your search.</p>"
         }
     } else {
-        showListPage(true, await getAllPosts());
+        try {
+            showListPage(true, await getAllPosts());
+        } catch (err) {
+            showError(err);
+        }
     }
 }
 
@@ -775,10 +793,17 @@ searchPageSubmit.addEventListener("click", async function () {
     let startDate = new Date(searchPageStartSelect.value).getTime();
     let endDate = new Date(searchPageEndSelect.value).getTime();
 
-    let searchPosts = await search(type, query, startDate, endDate)
+    let searchPosts;
+
+    try {
+        searchPosts = await search(type, query, startDate, endDate);
+    } catch (err) {
+        showError(err);
+    }
 
     showListPage(false, searchPosts);
 
+    // TODO: Fix this to include the scroll position?
     pushHistoryState(`/search?type=${type}&query=${query}${!Number.isNaN(startDate) ? "&startDate=" + startDate : ""}${!Number.isNaN(endDate) ? "&endDate=" + endDate : ""}`, 1, { posts: searchPosts });
 });
 
@@ -796,6 +821,7 @@ imageViewerImage.addEventListener("click", function (event) {
     event.stopPropagation();
 });
 
+// TODO: Fix navigation, I broke it at some point (?)
 window.onpopstate = async function (event) {
 
     if (!event.state) {
@@ -807,7 +833,12 @@ window.onpopstate = async function (event) {
         let postsVar = event?.state?.data?.posts;
 
         if (!postsVar) {
-            postsVar = await getAllPosts();
+            try {
+                postsVar = await getAllPosts();
+            } catch (err) {
+                showError(err);
+                return;
+            }
         }
 
         showListPage(false, postsVar);
@@ -837,9 +868,7 @@ window.onload = async function () {
     }
 
     try {
-
-        await populateHeader();
-        await populateSidebar();
+        await populateMargins();
 
         if (pathnameArray == "") {
             showListPage(false, await getAllPosts());
