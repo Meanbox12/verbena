@@ -143,28 +143,22 @@ async function dbAll(command, args) {
 async function generatePostId() {
 
     let id;
-    let valid = false;
     let tries = 0;
 
-    while (!valid && tries < 100) {
+    while (tries < 1000) {
 
         id = generateHex(6);
 
-        valid = await new Promise((resolve, reject) => {  // NOSONAR
-            db.get("SELECT id FROM posts WHERE id = ?", [id], (err, row) => {
-                if (err) {
-                    return reject(err);
-                }
-
-                if (row) {
-                    resolve(false);
-                } else {
-                    resolve(true);
-                }
-            })
-        });
+        let postsJSON = await dbGet("SELECT id FROM posts WHERE id = ?", [id]); // NOSONAR
+        if (!postsJSON) {
+            break;
+        }
 
         tries++;
+    }
+
+    if (tries == 100) {
+        throw new Error("Failed to generate a valid Post ID.");
     }
 
     return id;
@@ -172,10 +166,10 @@ async function generatePostId() {
 
 /**
  * Adds a new post to the databse.
- * @param {Number} type
- * @param {String} title
- * @param {String} content
- * @returns {Promise<JSON>} Rhe newly created post.
+ * @param {number} type
+ * @param {string} title
+ * @param {string} content
+ * @returns {Promise<JSON>} The created post.
  */
 async function createPost(type, title, content) {
 
@@ -191,76 +185,45 @@ async function createPost(type, title, content) {
 
 /**
  * Edits a post in the database.
- * @param {Number} id
- * @param {Number} type
- * @param {String} title
- * @param {String} content
- * @returns {Promise} A Promise that will either resolve to the edited post or an error message if the edit fails.
+ * @param {number} id
+ * @param {number} type
+ * @param {string} title
+ * @param {string} content
+ * @returns {Promise<JSON>} The modified post.
  */
-function editPost(id, type, title, content) {
-
+async function modifyPost(id, type, title, content) {
     let time = Date.now();
+    let postJSON;
 
-    return new Promise((resolve, reject) => {
+    // TODO: Is it better to just have the sidebar be in the posts DB...?
+    if (id == "sidebar") {
+        postJSON = await dbGet("UPDATE info SET content = ? WHERE id = 4 RETURNING *", [content]);
+    } else {
+        postJSON = await dbGet("UPDATE posts SET type = ?, title = ?, content = ?, modified_at = ? WHERE id = ? RETURNING *", [type, title, content, time, id]);
+    }
 
-        if (id == "sidebar") {
-            db.get("UPDATE info SET content = ? WHERE id = 4 RETURNING *", [content], (err, row) => {
-                if (err) {
-                    return reject(err);
-                }
-
-                resolve(row);
-
-                console.log("Modified post with ID " + row.id);
-            });
-        } else {
-            db.get("UPDATE posts SET type = ?, title = ?, content = ?, modified_at = ? WHERE id = ? RETURNING *", [type, title, content, time, id], (err, row) => {
-                if (err) {
-                    return reject(err);
-                }
-
-                resolve(row);
-
-                console.log("Modified post with ID " + row.id);
-            });
-        }
-    });
+    console.log("Modified post with ID " + postJSON.id);
+    return postJSON;
 }
 
 /**
  * Deletes a post from the database.
- * @param {String} id
- * @returns {Promise} A Promise that will either resolve to the deleted post or an error message if the delete fails.
+ * @param {string} id
+ * @returns {Promise<JSON>} The deleted post.
  */
 async function deletePost(id) {
 
-    return new Promise((resolve, reject) => {
+    // Delete the post
+    let postJSON = await dbGet("DELETE FROM posts WHERE id = ? RETURNING *", [id]);
 
-        // Delete the post
-        db.get("DELETE FROM posts WHERE id = ? RETURNING *", [id], async (err, row) => {
-            if (err) {
-                return reject(err);
-            }
+    // Reindex post IDs
+    await dbRun("UPDATE posts SET number = number - 1 WHERE number > ?", [postJSON.number]);
 
-            // Reindex post IDs
-            db.run("UPDATE posts SET number = number - 1 WHERE number > ?", [row.number], async (err) => {
-                if (err) {
-                    return reject(err);
-                }
+    // Update the row count
+    await dbRun("UPDATE sqlite_sequence SET seq = ? WHERE name = ?", [await getPostCount() - 1, "posts"]);
 
-                // Update the row count
-                db.run("UPDATE sqlite_sequence SET seq = ? WHERE name = ?", [await getPostCount() - 1, "posts"], (err) => {
-                    if (err) {
-                        return reject(err);
-                    }
-
-                    resolve(row);
-
-                    console.log("Deleted post with ID " + row.id);
-                });
-            });
-        });
-    });
+    console.log("Deleted post with ID " + postJSON.id);
+    return postJSON;
 }
 
 app.post("/api/create", async (req, res) => {
@@ -284,7 +247,7 @@ app.put("/api/modify/:postid", async (req, res) => {
             return;
         }
 
-        let editedPost = await editPost(req.body.id, req.body.type, req.body.title, req.body.content);
+        let editedPost = await modifyPost(req.body.id, req.body.type, req.body.title, req.body.content);
         res.status(200).send(editedPost.id);
     } catch (err) {
         res.status(500).send(err.message);
@@ -302,22 +265,21 @@ app.delete("/api/delete/:postid", async (req, res) => {
     }
 });
 
-app.get("/api/post/:postid", (req, res) => {
-    db.get("SELECT * FROM posts WHERE id = ?", [req.params.postid], (err, row) => {
-        if (err) {
-            console.error(err.message);
-            return res.send(err.message);
-        }
-
-        if (row) {
-            res.json(row);
+app.get("/api/post/:postid", async (req, res) => {
+    try {
+        let post = await dbGet("SELECT * FROM posts WHERE id = ?", [req.params.postid]);
+        if (post) {
+            res.status(200).send(post);
         } else {
-            res.send("Post " + req.params.postid + " does not exist.");
+            res.status(400).send("Post " + req.params.postid + " does not exist.");
         }
-    });
+    } catch (err) {
+        console.error(err);
+        res.status(500).send(err.message);
+    }
 });
 
-app.get("/api/search", (req, res) => {
+app.get("/api/search", async (req, res) => {
 
     let queryParams = req.query;
 
@@ -362,14 +324,12 @@ app.get("/api/search", (req, res) => {
         }
     }
 
-    db.all(dbString, dbStringParams, (err, rows) => {
-        if (err) {
-            console.error(err.message);
-            return res.status(500).send(err.message);
-        }
-
-        return res.status(200).json(rows);
-    });
+    try {
+        res.status(200).send(await dbAll(dbString, dbStringParams));
+    } catch (err) {
+        console.error(err);
+        res.status(500).send(err.message);
+    }
 });
 
 app.get("/api/posts", async (req, res) => {
