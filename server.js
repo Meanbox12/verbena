@@ -17,6 +17,8 @@ let db;
 app.use(express.static(path.join(__dirname, "/public")));
 app.use(express.json());
 
+// Functions
+
 /**
  * Loads Verbena's SQLite database from a file.
  * @param {String} fileName The filename to load the database from.
@@ -226,6 +228,27 @@ async function deletePost(id) {
     return postJSON;
 }
 
+/**
+ * Calculates the SHA256 hash of an input.
+ * @param {*} input 
+ * @returns {Promise<string>} The SHA256 hash as a string.
+ */
+async function hash(input) {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(input);
+
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const hashHex = hashArray
+        .map(b => b.toString(16).padStart(2, "0"))
+        .join("");
+
+    return hashHex;
+}
+
+// Handlers
+
 app.post("/api/create", async (req, res) => {
     try {
         if (!req.body.title || req.body.title == "") {
@@ -236,7 +259,7 @@ app.post("/api/create", async (req, res) => {
         res.status(201).send(createdPost.id);
     } catch (err) {
         res.status(500).send(err.message);
-        console.error(err.message);
+        console.error(err);
     }
 });
 
@@ -251,7 +274,7 @@ app.put("/api/modify/:postid", async (req, res) => {
         res.status(200).send(editedPost.id);
     } catch (err) {
         res.status(500).send(err.message);
-        console.error(err.message);
+        console.error(err);
     }
 });
 
@@ -261,7 +284,7 @@ app.delete("/api/delete/:postid", async (req, res) => {
         res.status(200).send(deletedPost.id);
     } catch (err) {
         res.status(500).send(err.message);
-        console.error(err.message);
+        console.error(err);
     }
 });
 
@@ -373,25 +396,6 @@ app.get("/api/info", async (req, res) => {
     }
 });
 
-/**
- * Calculates the SHA256 hash of an input.
- * @param {*} input 
- * @returns {string} The SHA256 hash as a string.
- */
-async function hash(input) {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(input);
-
-    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const hashHex = hashArray
-        .map(b => b.toString(16).padStart(2, "0"))
-        .join("");
-
-    return hashHex;
-}
-
 // TODO: Clean orphaned uploads??
 app.post("/api/upload", upload.single("file"), async (req, res) => {
 
@@ -438,14 +442,17 @@ app.get("/", (req, res) => {
     res.sendFile(INDEX_FILE);
 });
 
-app.listen(PORT, async function () {
-    try {
-        await loadDatabase("verbena.db");
-        console.log("Databases were successfully loaded.");
-    } catch (err) {
-        console.error(err.message);
-        return;
-    }
+// Main
 
-    console.log(`Server is online at 127.0.0.1:${PORT}`);
+async function start() {
+    await loadDatabase("verbena.db");
+
+    app.listen(PORT, function () {
+        console.log("Databases were successfully loaded.");
+        console.log(`Server is online at 127.0.0.1:${PORT}`);
+    });
+}
+
+start().catch((err) => {
+    console.error(err);
 });
