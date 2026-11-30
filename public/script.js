@@ -603,8 +603,6 @@ async function search(type, query, startDate, endDate) {
         throw new Error("Search queries must have a type and a query.");
     }
 
-    console.log(`/api/search?type=${type}&query=${query}${!Number.isNaN(Number.parseFloat(startDate)) ? "&startDate=" + startDate : ""}${!Number.isNaN(Number.parseFloat(endDate)) ? "&endDate=" + endDate : ""}`);
-
     let response = await fetch(`/api/search?type=${type}&query=${query}${!Number.isNaN(Number.parseFloat(startDate)) ? "&startDate=" + startDate : ""}${!Number.isNaN(Number.parseFloat(endDate)) ? "&endDate=" + endDate : ""}`);
 
     if (response.status == 200) {
@@ -906,45 +904,29 @@ window.onload = async function () {
         if (pathnamePage == "post") {
             showPostPage(true, await getPost(pathnameArray[2]));
         } else if (pathnamePage == "edit") {
-
             let post = new URLSearchParams(document.location.search).get("post");
-
-            if (post) {
-                showEditPage(true, await getPost(post));
-            } else {
-                showEditPage(true);
-            }
+            showEditPage(true, (post ? await getPost(post) : null));
         } else if (pathnamePage == "search") {
 
             let params = new URLSearchParams(document.location.search);
 
-            if (params?.get("query")) {
-
-                let type = params.get("type");
-                let query = params.get("query");
-                let startDate = params.get("startDate");
-                let endDate = params.get("endDate");
-
-                let searchPosts;
-
-                if (!type) {
-                    type = 1;
-                }
-
-                searchPosts = await search(type, query, startDate, endDate);
-
-                console.log(searchPosts);
-
-                showListPage(false, searchPosts);
-
-                pushHistoryState(`/search?type=${type}&query=${query}${!Number.isNaN(Number.parseFloat(startDate)) ? "&startDate=" + startDate : ""}${!Number.isNaN(Number.parseFloat(endDate)) ? "&endDate=" + endDate : ""}`, 1, { posts: searchPosts });
-            } else {
+            if (!params?.get("query")) {
                 showSearchPage(true);
+                return;
             }
+
+            let type = params.get("type") || 1;
+            let query = params.get("query");
+            let startDate = params.get("startDate");
+            let endDate = params.get("endDate");
+
+            let searchPosts = await search(type, query, startDate, endDate);
+
+            showListPage(false, searchPosts);
+
+            pushHistoryState(`/search?type=${type}&query=${query}${!Number.isNaN(Number.parseFloat(startDate)) ? "&startDate=" + startDate : ""}${!Number.isNaN(Number.parseFloat(endDate)) ? "&endDate=" + endDate : ""}`, 1, { "posts": searchPosts });
         }
     } catch (err) {
         showError(err);
     }
-
-
 };

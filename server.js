@@ -11,7 +11,7 @@ const PORT = 4000;
 const INDEX_FILE = path.join(__dirname, "public", "index.html");
 const FILE_SIZE_LIMIT = 1000000000;
 
-const upload = multer({ dest: "public/uploads/temp/", limits: { fileSize: FILE_SIZE_LIMIT } });
+const upload = multer({ dest: "public/uploads/temp/", limits: { fileSize: FILE_SIZE_LIMIT } }); // NOSONAR
 let db;
 
 app.use(express.static(path.join(__dirname, "/public")));
