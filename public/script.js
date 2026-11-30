@@ -786,7 +786,7 @@ editPageUploadSave.addEventListener("click", async function () {
     try {
         let path = await uploadFile(formData);
 
-        let imageCode = `<img src="${path}" alt="${editPageUploadAlt.value}">`;
+        let imageCode = `![${editPageUploadAlt.value}](${path})`;
 
         editPageUploadCode.innerText = imageCode;
         editPageUploadPreview.setAttribute("src", path);
