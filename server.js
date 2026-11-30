@@ -314,6 +314,8 @@ app.get("/api/search", (req, res) => {
 
     let queryParams = req.query;
 
+    console.log(queryParams);
+
     if (!(queryParams?.query && queryParams?.type)) {
         return res.status(400).send("Search queries must have a type and a query.");
     }
@@ -325,8 +327,6 @@ app.get("/api/search", (req, res) => {
 
     let dbString = "SELECT * FROM posts WHERE ";
     let dbStringParams = [`%${queryStr}%`];
-
-    console.log(dbStringParams);
 
     if (type == 1) {
         dbString += "(LOWER(title) LIKE LOWER(?))";
@@ -340,13 +340,21 @@ app.get("/api/search", (req, res) => {
     }
 
     if (startDate) {
-        dbString += " AND (created_at >= ?)";
-        dbStringParams.push(startDate);
+        if (!Number.isNaN(Number.parseFloat(startDate))) {
+            dbString += " AND (created_at >= ?)";
+            dbStringParams.push(startDate);
+        } else {
+            return res.status(400).send("Start Date must be a number.");
+        }
     }
 
     if (endDate) {
-        dbString += " AND (created_at <= ?)"
-        dbStringParams.push(endDate);
+        if (!Number.isNaN(Number.parseFloat(endDate))) {
+            dbString += " AND (created_at <= ?)"
+            dbStringParams.push(endDate);
+        } else {
+            return res.status(400).send("End Date must be a number.");
+        }
     }
 
     console.log(dbString);
@@ -360,37 +368,6 @@ app.get("/api/search", (req, res) => {
 
         return res.status(200).json(row);
     });
-
-    /*
-    if (type == 1) {
-        db.all("SELECT * FROM posts WHERE LOWER(title) LIKE LOWER(?)", [`%${queryStr}%`], (err, row) => {
-            if (err) {
-                console.error(err.message);
-                return res.status(500).send(err.message);
-            }
-
-            return res.status(200).json(row);
-        });
-    } else if (type == 2) {
-        db.all("SELECT * FROM posts WHERE LOWER(content) LIKE LOWER(?)", [`%${queryStr}%`], (err, row) => {
-            if (err) {
-                console.error(err.message);
-                return res.status(500).send(err.message);
-            }
-
-            return res.status(200).json(row);
-        });
-    } else if (type == 3) {
-        db.all("SELECT * FROM posts WHERE LOWER(title) LIKE LOWER(?) OR LOWER(content) LIKE LOWER(?)", [`%${queryStr}%`, `%${queryStr}%`], (err, row) => {
-            if (err) {
-                console.error(err.message);
-                return res.status(500).send(err.message);
-            }
-
-            return res.status(200).json(row);
-        });
-    }
-        */
 });
 
 app.get("/api/posts", (req, res) => {
