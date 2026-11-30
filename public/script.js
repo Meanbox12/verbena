@@ -371,7 +371,6 @@ function showError(err) {
     showErrorPage(err);
 }
 
-// TODO: Return JSON instead of full response
 async function fetchApi(endpoint, data) {
 
     let response = await fetch("/api/" + endpoint, data);
@@ -381,7 +380,14 @@ async function fetchApi(endpoint, data) {
         console.log(`/api/${endpoint}: Status Code ${response.status}`);
 
         if (response.ok) {
-            return response;
+            let contentType = response.headers.get("content-type");
+            console.log(contentType);
+
+            if (contentType.includes("application/json")) {
+                return await response.json();
+            } else {
+                return await response.text();
+            }
         } else {
             throw new Error("Error: " + await response.text());
         }
@@ -407,19 +413,10 @@ function pushHistoryState(url, page, data) {
  * @returns {Promise}
  */
 async function getPost(id) {
-    let postRaw;
-
     if (id == "sidebar") {
-        postRaw = await fetchApi("info/4");
+        return await fetchApi("info/4");
     } else {
-        postRaw = await fetchApi(`post/${id}`);
-    }
-
-    if (postRaw.status == 200) {
-        let post = await postRaw.json();
-        return post;
-    } else {
-        throw new Error(await postRaw.text());
+        return await fetchApi(`post/${id}`);
     }
 }
 
@@ -436,7 +433,7 @@ async function getPostCount() {
  */
 async function populateHeader() {
 
-    let info = await (await fetchApi("info")).json();
+    let info = await fetchApi("info");
 
     let title = info[0].content;
     let subtitle = info[1].content;
@@ -499,15 +496,13 @@ function toggleEditPageModal(modal) {
  * @returns {Promise<string>} The new post's ID.
  */
 async function createPost(type, title, content) {
-    let response = await fetchApi("create", {
+    return await fetchApi("create", {
         method: "POST",
         headers: {
             "Content-type": "application/json"
         },
         body: JSON.stringify({ "type": type, "title": title, "content": content }),
     });
-
-    return response.text();
 }
 
 /**
@@ -519,43 +514,13 @@ async function createPost(type, title, content) {
  * @returns {Promise<string>} The modified post's ID.
  */
 async function modifyPost(id, type, title, content) {
-
-    let response = await fetchApi("modify/" + id, {
+    return await fetchApi("modify/" + id, {
         method: "PUT",
         headers: {
             "Content-type": "application/json"
         },
         body: JSON.stringify({ "id": id, "type": type, "title": title, "content": content }),
     });
-
-    return await response.text();
-
-    /*
-    let response = await fetch("/api/modify/" + id, {
-        method: "PUT",
-        headers: {
-            "Content-type": "application/json"
-        },
-        body: JSON.stringify({ "id": id, "type": type, "title": title, "content": content }),
-    });
-
-    if (response) {
-
-        let responseText = await response.text();
-
-        if (response.status == 200) {
-            if (id == "sidebar") {
-                return "sidebar";
-            } else {
-                return responseText;
-            }
-        } else {
-            throw new Error("An error occured:\n" + responseText);
-        }
-    } else {
-        throw new Error("An unknown error occured.");
-    }
-        */
 }
 
 /**
@@ -564,32 +529,9 @@ async function modifyPost(id, type, title, content) {
  * @returns {Promise<boolean>} true if the deletion is successful.
  */
 async function deletePost(id) {
-
-    let response = await fetchApi("delete/" + id, {
+    return await fetchApi("delete/" + id, {
         method: "DELETE"
     });
-
-    return await response.text();
-
-    /*
-
-    let response = await fetch("/api/delete/" + id, {
-        method: "DELETE"
-    });
-
-    if (response) {
-
-        let responseText = await response.text();
-
-        if (response.status == 200) {
-            return true;
-        } else {
-            throw new Error("An error occurred:\n" + responseText);
-        }
-    } else {
-        throw new Error("An unknown error occurred.");
-    }
-        */
 }
 
 /**
@@ -598,30 +540,10 @@ async function deletePost(id) {
  * @returns {Promise<string>} The path to the uploaded file.
  */
 async function uploadFile(file) {
-
-    let response = await fetchApi("upload", {
+    return await fetchApi("upload", {
         method: "POST",
         body: file
     });
-
-    return await response.text();
-
-    /*
-    let response = await fetch("/api/upload", {
-        method: "POST",
-        body: file
-    });
-
-    if (response) {
-        if (response.status == 200 || response.status == 201) {
-            return await response.text();
-        } else {
-            throw new Error("An error occurred:\n" + await response.text());
-        }
-    } else {
-        throw new Error("An unknown error occurred.");
-    }
-        */
 }
 
 /**
@@ -633,24 +555,11 @@ async function uploadFile(file) {
  * @returns {Promise<JSON>} Matching posts in a JSON object.
  */
 async function search(type, query, startDate, endDate) {
-
     if (!type || !query) {
         throw new Error("Search queries must have a type and a query.");
     }
 
-    let response = await fetchApi(`search?type=${type}&query=${query}${!Number.isNaN(Number.parseFloat(startDate)) ? "&startDate=" + startDate : ""}${!Number.isNaN(Number.parseFloat(endDate)) ? "&endDate=" + endDate : ""}`);
-
-    return await response.json();
-
-    /*
-    let response = await fetch(`/api/search?type=${type}&query=${query}${!Number.isNaN(Number.parseFloat(startDate)) ? "&startDate=" + startDate : ""}${!Number.isNaN(Number.parseFloat(endDate)) ? "&endDate=" + endDate : ""}`);
-
-    if (response.status == 200) {
-        return await response.json();
-    } else {
-        throw new Error("Search Error: " + response.status + " - " + await response.text());
-    }
-        */
+    return await fetchApi(`search?type=${type}&query=${query}${!Number.isNaN(Number.parseFloat(startDate)) ? "&startDate=" + startDate : ""}${!Number.isNaN(Number.parseFloat(endDate)) ? "&endDate=" + endDate : ""}`);
 }
 
 /**
@@ -658,20 +567,7 @@ async function search(type, query, startDate, endDate) {
  * @returns {Promise<JSON>}
  */
 async function getAllPosts() {
-
-    let response = await fetchApi("posts");
-
-    return await response.json();
-
-    /*
-    let response = await fetch("/api/posts");
-
-    if (response.status == 200) {
-        return await response.json();
-    } else {
-        throw new Error(await response.text());
-    }
-        */
+    return await fetchApi("posts");
 }
 
 /**
@@ -862,7 +758,7 @@ editPageSave.addEventListener("click", async function () {
 
         window.location.href = (post == "sidebar" ? "/" : "/post/" + post);
     } catch (err) {
-        console.error(err.message);
+        console.error(err);
         editPageNotice.innerText = err.message;
     }
 });
