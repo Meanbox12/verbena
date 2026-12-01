@@ -70,6 +70,7 @@ const errorPageReturn = document.getElementById("error-page-return");
 
 let postViewId = "";
 let currentPost;
+let currentList;
 let postViewType = 1;
 let stateNum = 0;
 
@@ -77,6 +78,9 @@ let previousScroll = 0;
 
 let faithfulMarkdown = false;
 let listPagePopulated = false;
+
+// https://stackoverflow.com/questions/78319359/
+window.history.scrollRestoration = "manual";
 
 // Functions
 
@@ -116,7 +120,8 @@ function showImageViewer(image) {
  */
 async function handleReturn() {
     try {
-        showListPage(true, (listPagePopulated ? null : await getAllPosts()));
+        showListPage(true, (listPagePopulated ? null : await getAllPosts()), previousScroll);
+        previousScroll = 0;
     } catch (err) {
         showError(err);
     }
@@ -267,19 +272,20 @@ function populateListPage(posts) {
  * Shows the List page.
  * @param {boolean} history Whether to log this action in browser history.
  * @param {JSON} posts The posts to be shown.
+ * @param {number} scroll The Y position to automatically scroll to on the page.
  */
-function showListPage(history, posts) {
+function showListPage(history, posts, scroll) {
     hideAllPages();
 
-    if (posts) {
+    if (posts && JSON.stringify(posts) != JSON.stringify(currentList)) {
         populateListPage(posts);
+        currentList = posts;
     }
 
     listPage.style.display = "block";
 
-    if (previousScroll != 0) {
-        window.scroll(0, previousScroll);
-        previousScroll = 0;
+    if (scroll) {
+        window.scrollTo(0, scroll);
     }
 
     if (history) {
@@ -291,8 +297,10 @@ function showListPage(history, posts) {
  * Shows the Post page.
  */
 function showPostPage(history, post) {
-    hideAllPages();
+
     previousScroll = scrollY;
+
+    hideAllPages();
 
     if (post) {
         populatePostPage(post.id, post.title, post.content, post.created_at, post.modified_at);
@@ -347,8 +355,6 @@ function showSearchPage(history) {
 
     searchPage.style.display = "block";
 
-    console.log(previousScroll);
-    
     if (previousScroll != 0) {
         window.scroll(0, previousScroll);
         previousScroll = 0;
@@ -797,14 +803,15 @@ searchPageSubmit.addEventListener("click", async function () {
 
     try {
         searchPosts = await search(type, query, startDate, endDate);
+
+        showListPage(false, searchPosts);
+
+        // TODO: Fix this to include the scroll position?
+        pushHistoryState(`/search?type=${type}&query=${query}${!Number.isNaN(startDate) ? "&startDate=" + startDate : ""}${!Number.isNaN(endDate) ? "&endDate=" + endDate : ""}`, 1, { "posts": searchPosts });
     } catch (err) {
         showError(err);
     }
 
-    showListPage(false, searchPosts);
-
-    // TODO: Fix this to include the scroll position?
-    pushHistoryState(`/search?type=${type}&query=${query}${!Number.isNaN(startDate) ? "&startDate=" + startDate : ""}${!Number.isNaN(endDate) ? "&endDate=" + endDate : ""}`, 1, { posts: searchPosts });
 });
 
 errorPageReturn.addEventListener("click", handleReturn);
@@ -821,7 +828,6 @@ imageViewerImage.addEventListener("click", function (event) {
     event.stopPropagation();
 });
 
-// TODO: Fix navigation, I broke it at some point (?)
 window.onpopstate = async function (event) {
 
     if (!event.state) {
@@ -832,16 +838,18 @@ window.onpopstate = async function (event) {
 
         let postsVar = event?.state?.data?.posts;
 
-        if (!postsVar) {
-            try {
+        try {
+            if (!postsVar) {
                 postsVar = await getAllPosts();
-            } catch (err) {
-                showError(err);
-                return;
+                showListPage(false, postsVar, previousScroll);
+            } else {
+                showListPage(false, postsVar, previousScroll);
             }
-        }
 
-        showListPage(false, postsVar);
+            previousScroll = 0;
+        } catch (err) {
+            showError(err);
+        }
 
     } else if (event.state.page == 2) {
         if (event?.state?.data?.post) {
@@ -871,7 +879,7 @@ window.onload = async function () {
         await populateMargins();
 
         if (pathnameArray == "") {
-            showListPage(false, await getAllPosts());
+            showListPage(true, await getAllPosts());
             return;
         }
 
