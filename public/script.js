@@ -9,6 +9,10 @@ const imageViewer = document.getElementById("image-viewer");
 const imageViewerImage = document.getElementById("image-viewer-image");
 const imageViewerAlt = document.getElementById("image-viewer-alt");
 
+const listPageClear = document.createElement('button');
+listPageClear.className = "normal-text text-button";
+listPageClear.innerText = "Clear Search";
+
 const headerLogo = document.getElementById("header-logo");
 const headerLogoLink = document.getElementById("header-logo-link");
 const headerTitle = document.getElementById("header-title");
@@ -240,10 +244,6 @@ function createPostElement(id, title, content, created_at, modified_at) {
     return postElement;
 }
 
-const listPageClear = document.createElement('button');
-listPageClear.className = "normal-text text-button";
-listPageClear.innerText = "Clear Search";
-
 /**
  * Populates the List page with post elements.
  * @param {JSON} posts 
@@ -259,10 +259,8 @@ function populateListPage(posts, search) {
             listPage.innerHTML = "<p class='large-text page-title'>No posts were found for your search.</p>";
         }
 
-        console.log("Showing search button");
         let node = listPageClear.cloneNode(true);
         node.addEventListener("click", async function () {
-            console.log("Running the thing");
             showListPage(true, await getAllPosts());
         });
         listPage.appendChild(node);
@@ -610,35 +608,19 @@ async function getAllPosts() {
  * Populates the List page using a title search.
  */
 async function populateSearch() {
-    if (headerSearchbar.value && headerSearchbar.value != "") {
+    try {
+        if (headerSearchbar.value && headerSearchbar.value != "") {
 
-        let searchObject;
+            let searchObject = await search(1, headerSearchbar.value);
 
-        try {
-            searchObject = await search(1, headerSearchbar.value);
-        } catch (err) {
-            showError(err);
-        }
-
-        if (searchObject != "") {
             showListPage(false, searchObject, 0, true);
-        } else {
-            listPage.innerHTML = "<p class='large-text page-title'>No posts were found for your search.</p>"
-            let node = listPageClear.cloneNode(true);
-            node.addEventListener("click", async function () {
-                console.log("Running the thing");
-                showListPage(true, await getAllPosts());
-            });
-            listPage.appendChild(node);
-        }
 
-        pushHistoryState("/search?type=1&query=" + headerSearchbar.value, 1, { "posts": searchObject, "search": true });
-    } else {
-        try {
+            pushHistoryState("/search?type=1&query=" + headerSearchbar.value, 1, { "posts": searchObject, "search": true });
+        } else {
             showListPage(true, await getAllPosts());
-        } catch (err) {
-            showError(err);
         }
+    } catch (err) {
+        showError(err);
     }
 }
 
@@ -874,17 +856,11 @@ imageViewerImage.addEventListener("click", function (event) {
 });
 
 window.onpopstate = async function (event) {
+    try {
+        if (event.state.page == 1) {
 
-    if (!event.state) {
-        return;
-    }
+            let postsVar = event.state.data?.posts;
 
-    if (event.state.page == 1) {
-
-        let postsVar = event?.state?.data?.posts;
-
-        // TODO: Get the Search boolean into the state somehow
-        try {
             if (!postsVar) {
                 postsVar = await getAllPosts();
                 showListPage(false, postsVar, previousScroll);
@@ -893,24 +869,25 @@ window.onpopstate = async function (event) {
             }
 
             previousScroll = 0;
-        } catch (err) {
-            showError(err);
-        }
 
-    } else if (event.state.page == 2) {
-        if (event?.state?.data?.post) {
-            showPostPage(false, event.state.data.post);
-        } else {
-            showError("No post data was found in history.");
+
+        } else if (event.state.page == 2) {
+            if (event.state.data?.post) {
+                showPostPage(false, event.state.data.post);
+            } else {
+                showError("No post data was found in history.");
+            }
+        } else if (event.state.page == 3) {
+            if (event.state.data?.post) {
+                showEditPage(false, event.state.data.post);
+            } else {
+                showEditPage(false);
+            }
+        } else if (event.state.page == 4) {
+            showSearchPage(false);
         }
-    } else if (event.state.page == 3) {
-        if (event?.state?.data?.post) {
-            showEditPage(false, event.state.data.post);
-        } else {
-            showEditPage(false);
-        }
-    } else if (event.state.page == 4) {
-        showSearchPage(false);
+    } catch (err) {
+        showError(err);
     }
 }
 

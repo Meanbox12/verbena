@@ -247,6 +247,11 @@ async function hash(input) {
     return hashHex;
 }
 
+// TODO: New post types: 2 = Unlisted Post (only accessible via permalink), 3 = Pinned Post (always at the top of /api/posts)
+// TODO: Allow user to choose their post ID
+// TODO: Add 404 page controlled by a post
+// TODO: Add an anonymous like counter to posts
+
 // Handlers
 
 app.post("/api/create", async (req, res) => {
