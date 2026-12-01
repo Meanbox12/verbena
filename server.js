@@ -302,6 +302,7 @@ app.get("/api/post/:postid", async (req, res) => {
     }
 });
 
+// TODO: Implement different search types (exact, case-sensitive, words don't have to be together, etc)
 app.get("/api/search", async (req, res) => {
 
     let queryParams = req.query;

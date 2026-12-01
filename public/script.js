@@ -64,6 +64,7 @@ const searchPageStartClear = document.getElementById("search-page-start-clear");
 const searchPageEndSelect = document.getElementById("search-page-end-select");
 const searchPageEndClear = document.getElementById("search-page-end-clear");
 const searchPageSubmit = document.getElementById("search-page-submit");
+const searchPageResponse = document.getElementById("search-page-response");
 
 const errorPageText = document.getElementById("error-page-text");
 const errorPageReturn = document.getElementById("error-page-return");
@@ -239,13 +240,33 @@ function createPostElement(id, title, content, created_at, modified_at) {
     return postElement;
 }
 
+const listPageClear = document.createElement('button');
+listPageClear.className = "normal-text text-button";
+listPageClear.innerText = "Clear Search";
+
 /**
  * Populates the List page with post elements.
  * @param {JSON} posts 
+ * @param {boolean} search Whether the Clear Search button should be shown.
  */
-function populateListPage(posts) {
+function populateListPage(posts, search) {
 
     listPage.innerHTML = "";
+
+    if (search) {
+
+        if (posts == "") {
+            listPage.innerHTML = "<p class='large-text page-title'>No posts were found for your search.</p>";
+        }
+
+        console.log("Showing search button");
+        let node = listPageClear.cloneNode(true);
+        node.addEventListener("click", async function () {
+            console.log("Running the thing");
+            showListPage(true, await getAllPosts());
+        });
+        listPage.appendChild(node);
+    }
 
     for (let i = posts.length - 1; i >= 0; i--) {
         let postObject = posts[i];
@@ -273,12 +294,13 @@ function populateListPage(posts) {
  * @param {boolean} history Whether to log this action in browser history.
  * @param {JSON} posts The posts to be shown.
  * @param {number} scroll The Y position to automatically scroll to on the page.
+ * @param {boolean} search Whether the Clear Search button should be shown.
  */
-function showListPage(history, posts, scroll) {
+function showListPage(history, posts, scroll, search) {
     hideAllPages();
 
     if (posts && JSON.stringify(posts) != JSON.stringify(currentList)) {
-        populateListPage(posts);
+        populateListPage(posts, search);
         currentList = posts;
     }
 
@@ -289,7 +311,7 @@ function showListPage(history, posts, scroll) {
     }
 
     if (history) {
-        pushHistoryState("/", 1, { "posts": posts });
+        pushHistoryState("/", 1, { "posts": posts, "search": search });
     }
 }
 
@@ -599,11 +621,18 @@ async function populateSearch() {
         }
 
         if (searchObject != "") {
-            showListPage(false, searchObject);
-            pushHistoryState("/search?type=1&query=" + headerSearchbar.value, 1, { posts: searchObject });
+            showListPage(false, searchObject, 0, true);
         } else {
             listPage.innerHTML = "<p class='large-text page-title'>No posts were found for your search.</p>"
+            let node = listPageClear.cloneNode(true);
+            node.addEventListener("click", async function () {
+                console.log("Running the thing");
+                showListPage(true, await getAllPosts());
+            });
+            listPage.appendChild(node);
         }
+
+        pushHistoryState("/search?type=1&query=" + headerSearchbar.value, 1, { "posts": searchObject, "search": true });
     } else {
         try {
             showListPage(true, await getAllPosts());
@@ -789,6 +818,18 @@ editPageSave.addEventListener("click", async function () {
 
 searchPageReturn.addEventListener("click", handleReturn);
 
+searchPageInputClear.addEventListener("click", function () {
+    searchPageInput.value = "";
+});
+
+searchPageStartClear.addEventListener("click", function () {
+    searchPageStartSelect.value = "";
+});
+
+searchPageEndClear.addEventListener("click", function () {
+    searchPageEndSelect.value = "";
+});
+
 searchPageSubmit.addEventListener("click", async function () {
     if (searchPageInput.value == "") {
         return;
@@ -804,12 +845,16 @@ searchPageSubmit.addEventListener("click", async function () {
     try {
         searchPosts = await search(type, query, startDate, endDate);
 
-        showListPage(false, searchPosts);
+        if (searchPosts == "") {
+            searchPageResponse.innerText = "No posts were found for your search.";
+        } else {
+            showListPage(false, searchPosts, 0, true);
+            pushHistoryState(`/search?type=${type}&query=${query}${!Number.isNaN(startDate) ? "&startDate=" + startDate : ""}${!Number.isNaN(endDate) ? "&endDate=" + endDate : ""}`, 1, { "posts": searchPosts, "search": true });
 
-        // TODO: Fix this to include the scroll position?
-        pushHistoryState(`/search?type=${type}&query=${query}${!Number.isNaN(startDate) ? "&startDate=" + startDate : ""}${!Number.isNaN(endDate) ? "&endDate=" + endDate : ""}`, 1, { "posts": searchPosts });
+        }
     } catch (err) {
-        showError(err);
+        console.error(err);
+        searchPage.innerText = "Error: " + err;
     }
 
 });
@@ -838,12 +883,13 @@ window.onpopstate = async function (event) {
 
         let postsVar = event?.state?.data?.posts;
 
+        // TODO: Get the Search boolean into the state somehow
         try {
             if (!postsVar) {
                 postsVar = await getAllPosts();
                 showListPage(false, postsVar, previousScroll);
             } else {
-                showListPage(false, postsVar, previousScroll);
+                showListPage(false, postsVar, previousScroll, event.state.data.search);
             }
 
             previousScroll = 0;
@@ -906,9 +952,9 @@ window.onload = async function () {
 
             let searchPosts = await search(type, query, startDate, endDate);
 
-            showListPage(false, searchPosts);
+            showListPage(false, searchPosts, 0, true);
 
-            pushHistoryState(`/search?type=${type}&query=${query}${!Number.isNaN(Number.parseFloat(startDate)) ? "&startDate=" + startDate : ""}${!Number.isNaN(Number.parseFloat(endDate)) ? "&endDate=" + endDate : ""}`, 1, { "posts": searchPosts });
+            pushHistoryState(`/search?type=${type}&query=${query}${!Number.isNaN(Number.parseFloat(startDate)) ? "&startDate=" + startDate : ""}${!Number.isNaN(Number.parseFloat(endDate)) ? "&endDate=" + endDate : ""}`, 1, { "posts": searchPosts, "search": true });
         }
     } catch (err) {
         showError(err);
