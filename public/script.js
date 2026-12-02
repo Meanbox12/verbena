@@ -156,8 +156,12 @@ function hideAllPages() {
 function populatePostPage(id, type, title, content, created_at, modified_at) {
     postPageTitle.innerText = title;
 
-    if (type == 3) {
-        console.log("pin");
+    if (type == 2) {
+        postPageIcon.setAttribute("src", "/assets/hidden.svg");
+        postPageIcon.setAttribute("alt", "Unlisted Post");
+        postPageIcon.setAttribute("title", "Unlisted Post");
+        postPageIcon.style.display = "block";
+    } else if (type == 3) {
         postPageIcon.setAttribute("src", "/assets/pin.svg");
         postPageIcon.setAttribute("alt", "Pinned Post");
         postPageIcon.setAttribute("title", "Pinned Post");
