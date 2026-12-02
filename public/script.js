@@ -42,6 +42,7 @@ const editPageIdInput = document.getElementById("edit-page-id-input");
 const editPageLoad = document.getElementById("edit-page-load");
 const editPageTitleInput = document.getElementById("edit-page-title-input");
 const editPageContentInput = document.getElementById("edit-page-content-input");
+const editPageTypeInput = document.getElementById("edit-page-type-input");
 const editPageSave = document.getElementById("edit-page-save");
 const editPageNotice = document.getElementById("edit-page-notice");
 
@@ -190,14 +191,21 @@ function populatePostPage(id, type, title, content, created_at, modified_at) {
     }
 }
 
+// TODO: Take a post object as a parameter
 /**
  * Populates the Edit page with a post.
  * @param {string} id
  * @param {string} title
  * @param {string} content
  */
-function populateEditPage(id, title, content) {
+function populateEditPage(id, type, title, content) {
     editPageIdInput.value = id;
+    editPageTypeInput.selectedIndex = type - 1;
+    if (type == 4) {
+        editPageTypeInput.disabled = true;
+    } else {
+        editPageTypeInput.disabled = false;
+    }
     editPageTitleInput.value = title;
     editPageContentInput.value = content;
     if (id != "sidebar") {
@@ -380,11 +388,14 @@ function showEditPage(history, post) {
     editPage.style.display = "block";
 
     if (post) {
+
+        console.log(post);
+
         if (post.sidebar) {
-            populateEditPage("sidebar", "Sidebar", post.content);
+            populateEditPage("sidebar", 4, "Sidebar", post.content);
             post.id = "sidebar";
         } else {
-            populateEditPage(post.id, post.title, post.content);
+            populateEditPage(post.id, post.type, post.title, post.content);
         }
     }
 
@@ -397,7 +408,11 @@ function showEditPage(history, post) {
     }
 
     if (history) {
-        pushHistoryState("/edit" + (post?.id ? "?post=" + post.id : ""), 3, { "post": post });
+        if (post?.sidebar) {
+            pushHistoryState("/edit?post=sidebar", 3, { "post": post });
+        } else {
+            pushHistoryState("/edit" + (post?.id ? "?post=" + post.id : ""), 3, { "post": post });
+        }
     }
 }
 
@@ -487,7 +502,9 @@ function pushHistoryState(url, page, data) {
  */
 async function getPost(id) {
     if (id == "sidebar") {
-        return await fetchApi("info/4");
+        let sidebarJSON = await fetchApi("info/4");
+        sidebarJSON.sidebar = true;
+        return sidebarJSON;
     } else {
         return await fetchApi(`post/${id}`);
     }
@@ -820,9 +837,9 @@ editPageSave.addEventListener("click", async function () {
         let post;
 
         if (editPageIdInput.value == "") {
-            post = await createPost(1, editPageTitleInput.value, editPageContentInput.value);
+            post = await createPost(editPageTypeInput.value, editPageTitleInput.value, editPageContentInput.value);
         } else {
-            post = await modifyPost(editPageIdInput.value, 1, editPageTitleInput.value, editPageContentInput.value);
+            post = await modifyPost(editPageIdInput.value, editPageTypeInput.value, editPageTitleInput.value, editPageContentInput.value);
         }
 
         window.location.href = (post == "sidebar" ? "/" : "/post/" + post);

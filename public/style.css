@@ -340,7 +340,8 @@ label {
     max-width: 100%;
 }
 
-#search-page-type-select:active {
+#search-page-type-select:active,
+#edit-page-type-input:active {
     background-color: var(--button-color);
 }
 
