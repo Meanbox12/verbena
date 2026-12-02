@@ -185,9 +185,9 @@ textarea {
     padding-left: 0;
 }
 
-.post>.large-text {
-    cursor: pointer;
-    text-decoration: underline;
+.post-icon {
+    max-height: var(--primary-font-size);
+    margin-left: 20px;
 }
 
 #post-page-header {

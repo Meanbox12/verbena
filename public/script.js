@@ -201,17 +201,26 @@ function populateEditPage(id, title, content) {
  * @param {number} modified_at
  * @returns {Element}
  */
-function createPostElement(id, title, content, created_at, modified_at) {
+function createPostElement(id, type, title, content, created_at, modified_at) {
     let postElement = document.createElement("div");
     postElement.className = "post"
     postElement.id = "post-" + id;
 
     let postElementTitle = document.createElement("a");
-    postElementTitle.className = "large-text";
+    postElementTitle.className = "large-text text-link";
     postElementTitle.innerText = title;
     postElementTitle.tabIndex = 0;
     postElementTitle.href = "/post/" + id;
     postElement.appendChild(postElementTitle);
+
+    if (type == 3) {
+        let postElementIcon = document.createElement("img");
+        postElementIcon.className = "post-icon";
+        postElementIcon.setAttribute("src", "/assets/pin.svg");
+        postElementIcon.setAttribute("alt", "Pinned Post");
+        postElementIcon.setAttribute("title", "Pinned Post");
+        postElement.appendChild(postElementIcon);
+    }
 
     let postElementContent = document.createElement("p");
     postElementContent.className = "post-markdown-container";
@@ -240,6 +249,16 @@ function createPostElement(id, title, content, created_at, modified_at) {
         showPostPage(true, { id: id, title: title, content: content, created_at: created_at, modified_at: modified_at });
     });
 
+    let images = postElementContent.getElementsByTagName("img");
+
+    for (let i of images) {
+        i.addEventListener("click", function () {
+            showImageViewer(i);
+        });
+
+        i.style.cursor = "pointer";
+        i.setAttribute("title", i.getAttribute("alt"));
+    }
 
     return postElement;
 }
@@ -266,22 +285,12 @@ function populateListPage(posts, search) {
         listPage.appendChild(node);
     }
 
-    for (let i = posts.length - 1; i >= 0; i--) {
+    for (let i = 0; i < posts.length - 1; i++) {
         let postObject = posts[i];
-        let postElement = createPostElement(postObject.id, postObject.title, postObject.content, postObject.created_at, postObject.modified_at);
+        console.log(postObject.title);
+        let postElement = createPostElement(postObject.id, postObject.type, postObject.title, postObject.content, postObject.created_at, postObject.modified_at);
         listPage.appendChild(postElement);
         listPage.appendChild(document.createElement("hr"));
-    }
-
-    let images = listPage.getElementsByTagName("img");
-
-    for (let i of images) {
-        i.addEventListener("click", function () {
-            showImageViewer(i);
-        });
-
-        i.style.cursor = "pointer";
-        i.setAttribute("title", i.getAttribute("alt"));
     }
 
     listPagePopulated = true;
@@ -601,6 +610,9 @@ async function search(type, query, startDate, endDate) {
  * @returns {Promise<JSON>}
  */
 async function getAllPosts() {
+
+    console.log(await fetchApi("posts"));
+
     return await fetchApi("posts");
 }
 

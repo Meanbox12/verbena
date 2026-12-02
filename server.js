@@ -363,7 +363,15 @@ app.get("/api/search", async (req, res) => {
 
 app.get("/api/posts", async (req, res) => {
     try {
-        res.status(200).send(await dbAll("SELECT * FROM posts WHERE type = 1"));
+
+        // Put the pinned posts at the top
+        let postsObject = (await dbAll("SELECT * FROM posts WHERE type = 3")).reverse();
+
+        postsObject = postsObject.concat((await dbAll("SELECT * FROM posts WHERE type != 2")).reverse());
+        
+        console.log(postsObject);
+
+        res.status(200).send(postsObject);
     } catch (err) {
         console.error(err);
         res.status(500).send(err.message);
