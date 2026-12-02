@@ -24,6 +24,7 @@ const headerSearchbarAdvanced = document.getElementById("header-searchbar-advanc
 
 const postPageReturn = document.getElementById("post-page-return");
 const postPageTitle = document.getElementById("post-page-title");
+const postPageIcon = document.getElementById("post-page-icon");
 const postPageContent = document.getElementById("post-page-content");
 const postPageCreated = document.getElementById("post-page-created");
 const postPageModified = document.getElementById("post-page-modified");
@@ -143,6 +144,7 @@ function hideAllPages() {
     errorPage.style.display = "none";
 }
 
+// TODO: Take a post object as a parameter
 /**
  * Populates the Post page with a post.
  * @param {number} id
@@ -151,8 +153,19 @@ function hideAllPages() {
  * @param {number} created_at
  * @param {number} modified_at
  */
-function populatePostPage(id, title, content, created_at, modified_at) {
+function populatePostPage(id, type, title, content, created_at, modified_at) {
     postPageTitle.innerText = title;
+
+    if (type == 3) {
+        console.log("pin");
+        postPageIcon.setAttribute("src", "/assets/pin.svg");
+        postPageIcon.setAttribute("alt", "Pinned Post");
+        postPageIcon.setAttribute("title", "Pinned Post");
+        postPageIcon.style.display = "block";
+    } else {
+        postPageIcon.style.display = "none";
+    }
+
     postPageContent.innerHTML = parseMarkdown(content);
     let creationDate = new Date(Math.round(created_at)).toLocaleString();
     let modifiedDate = new Date(Math.round(modified_at)).toLocaleString();
@@ -192,6 +205,7 @@ function populateEditPage(id, title, content) {
     postViewId = id;
 }
 
+// TODO: Take a post object as a parameter instead
 /**
  * Creates a Element for a post (to be added to the List page).
  * @param {number} id
@@ -246,7 +260,7 @@ function createPostElement(id, type, title, content, created_at, modified_at) {
         // Stop the link from actually redirecting
         event.preventDefault();
 
-        showPostPage(true, { id: id, title: title, content: content, created_at: created_at, modified_at: modified_at });
+        showPostPage(true, { id: id, type: type, title: title, content: content, created_at: created_at, modified_at: modified_at });
     });
 
     let images = postElementContent.getElementsByTagName("img");
@@ -285,13 +299,20 @@ function populateListPage(posts, search) {
         listPage.appendChild(node);
     }
 
-    for (let i = 0; i < posts.length - 1; i++) {
+    for (let post of posts) {
+        let postElement = createPostElement(post.id, post.type, post.title, post.content, post.created_at, post.modified_at);
+        listPage.appendChild(postElement);
+        listPage.appendChild(document.createElement("hr"));
+    }
+
+    /*
+    for (let i = 0; i < posts.length; i++) {
         let postObject = posts[i];
-        console.log(postObject.title);
         let postElement = createPostElement(postObject.id, postObject.type, postObject.title, postObject.content, postObject.created_at, postObject.modified_at);
         listPage.appendChild(postElement);
         listPage.appendChild(document.createElement("hr"));
     }
+        */
 
     listPagePopulated = true;
 }
@@ -332,7 +353,7 @@ function showPostPage(history, post) {
     hideAllPages();
 
     if (post) {
-        populatePostPage(post.id, post.title, post.content, post.created_at, post.modified_at);
+        populatePostPage(post.id, post.type, post.title, post.content, post.created_at, post.modified_at);
         currentPost = post;
     }
 
@@ -610,9 +631,6 @@ async function search(type, query, startDate, endDate) {
  * @returns {Promise<JSON>}
  */
 async function getAllPosts() {
-
-    console.log(await fetchApi("posts"));
-
     return await fetchApi("posts");
 }
 
@@ -824,6 +842,7 @@ searchPageEndClear.addEventListener("click", function () {
     searchPageEndSelect.value = "";
 });
 
+// TODO: Add a button to the List page during a search to change sort type
 searchPageSubmit.addEventListener("click", async function () {
     if (searchPageInput.value == "") {
         return;

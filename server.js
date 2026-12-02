@@ -354,6 +354,9 @@ app.get("/api/search", async (req, res) => {
     }
 
     try {
+
+        console.log(await dbAll(dbString, dbStringParams));
+
         res.status(200).send(await dbAll(dbString, dbStringParams));
     } catch (err) {
         console.error(err);
@@ -368,8 +371,6 @@ app.get("/api/posts", async (req, res) => {
         let postsObject = (await dbAll("SELECT * FROM posts WHERE type = 3")).reverse();
 
         postsObject = postsObject.concat((await dbAll("SELECT * FROM posts WHERE type != 2")).reverse());
-        
-        console.log(postsObject);
 
         res.status(200).send(postsObject);
     } catch (err) {
