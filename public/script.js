@@ -261,12 +261,22 @@ function createPostElement(post) {
     postElementModified.innerText = "Last modified on " + (modifiedDate == "Invalid Date" ? post.modified_at : modifiedDate);
     postElement.appendChild(postElementModified);
 
+    postElement.appendChild(document.createElement("br"));
+
+    let postElementLike = document.createElement("button");
+    postElementLike.innerHTML = '<img src="/assets/like.svg" alt="Like" title="Like" style="width: var(--secondary-font-size);">';
+    postElementLike.className = "normal-text text-button";
+    postElement.appendChild(postElementLike);
 
     postElementTitle.addEventListener("click", async function (event) {
         // Stop the link from actually redirecting
         event.preventDefault();
 
         showPostPage(true, post);
+    });
+
+    postElementLike.addEventListener("click", function() {
+        alert("Thanks!");
     });
 
     let images = postElementContent.getElementsByTagName("img");

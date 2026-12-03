@@ -237,7 +237,6 @@ async function hash(input) {
     return hashHex;
 }
 
-// TODO: Allow user to choose their post ID
 // TODO: Add an anonymous like counter to posts
 
 // Handlers
