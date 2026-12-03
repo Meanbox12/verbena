@@ -197,9 +197,13 @@ async function modifyPost(id, type, title, content) {
     let time = Date.now();
     let postJSON;
 
+    console.log(id);
+
     // TODO: Is it better to just have the sidebar be in the posts DB...?
     if (id == "sidebar") {
         postJSON = await dbGet("UPDATE info SET content = ? WHERE id = 4 RETURNING *", [content]);
+    } else if (id == "404") {
+        postJSON = await dbGet("UPDATE info SET content = ? WHERE id = 5 RETURNING *", [content]);
     } else {
         postJSON = await dbGet("UPDATE posts SET type = ?, title = ?, content = ?, modified_at = ? WHERE id = ? RETURNING *", [type, title, content, time, id]);
     }
@@ -247,9 +251,7 @@ async function hash(input) {
     return hashHex;
 }
 
-// TODO: New post types: 2 = Unlisted Post (only accessible via permalink), 3 = Pinned Post (always at the top of /api/posts)
 // TODO: Allow user to choose their post ID
-// TODO: Add 404 page controlled by a post
 // TODO: Add an anonymous like counter to posts
 
 // Handlers
@@ -354,9 +356,6 @@ app.get("/api/search", async (req, res) => {
     }
 
     try {
-
-        console.log(await dbAll(dbString, dbStringParams));
-
         res.status(200).send(await dbAll(dbString, dbStringParams));
     } catch (err) {
         console.error(err);
@@ -454,6 +453,11 @@ app.get("/search", (req, res) => {
 });
 
 app.get("/", (req, res) => {
+    res.sendFile(INDEX_FILE);
+});
+
+// 404 page
+app.all('/{*splat}', (req, res) => {
     res.sendFile(INDEX_FILE);
 });
 

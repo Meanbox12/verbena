@@ -1,10 +1,4 @@
-const postPage = document.getElementById("post-page");
-const listPage = document.getElementById("list-page");
-const editPage = document.getElementById("edit-page");
-const searchPage = document.getElementById("search-page");
-const errorPage = document.getElementById("error-page");
 const sidebar = document.getElementById("sidebar-post-container");
-
 const imageViewer = document.getElementById("image-viewer");
 const imageViewerImage = document.getElementById("image-viewer-image");
 const imageViewerAlt = document.getElementById("image-viewer-alt");
@@ -22,6 +16,9 @@ const headerSearchbar = document.getElementById("header-searchbar");
 const headerSearchbarButton = document.getElementById("header-searchbar-button");
 const headerSearchbarAdvanced = document.getElementById("header-searchbar-advanced");
 
+const listPage = document.getElementById("list-page");
+
+const postPage = document.getElementById("post-page");
 const postPageReturn = document.getElementById("post-page-return");
 const postPageTitle = document.getElementById("post-page-title");
 const postPageIcon = document.getElementById("post-page-icon");
@@ -33,6 +30,7 @@ const postPageRaw = document.getElementById("post-page-raw");
 const postPageEdit = document.getElementById("post-page-edit");
 const postPageDelete = document.getElementById("post-page-delete");
 
+const editPage = document.getElementById("edit-page");
 const editPageInputs = document.getElementById("edit-page-inputs");
 const editPageInputsOpen = document.getElementById("edit-page-inputs-open");
 const editPageTitle = document.getElementById("edit-page-title");
@@ -61,6 +59,7 @@ const editPageUploadPreview = document.getElementById("edit-page-upload-preview"
 const editPageUploadAlt = document.getElementById("edit-page-upload-alt");
 const editPageEmpty = document.getElementById("edit-page-empty");
 
+const searchPage = document.getElementById("search-page");
 const searchPageReturn = document.getElementById("search-page-return");
 const searchPageInput = document.getElementById("search-page-input");
 const searchPageInputClear = document.getElementById("search-page-input-clear");
@@ -72,6 +71,10 @@ const searchPageEndClear = document.getElementById("search-page-end-clear");
 const searchPageSubmit = document.getElementById("search-page-submit");
 const searchPageResponse = document.getElementById("search-page-response");
 
+const notFoundPage = document.getElementById("404-page");
+const notFoundPageContent = document.getElementById("404-page-content");
+
+const errorPage = document.getElementById("error-page");
 const errorPageText = document.getElementById("error-page-text");
 const errorPageReturn = document.getElementById("error-page-return");
 
@@ -88,6 +91,8 @@ let listPagePopulated = false;
 
 // https://stackoverflow.com/questions/78319359/
 window.history.scrollRestoration = "manual";
+
+// TODO: Make posts a Javascript class instead of just JSON objects?
 
 // Functions
 
@@ -141,28 +146,24 @@ function hideAllPages() {
     listPage.style.display = "none";
     postPage.style.display = "none";
     editPage.style.display = "none";
+    notFoundPage.style.display = "none";
     searchPage.style.display = "none";
     errorPage.style.display = "none";
 }
 
-// TODO: Take a post object as a parameter
 /**
  * Populates the Post page with a post.
- * @param {number} id
- * @param {string} title
- * @param {string} content
- * @param {number} created_at
- * @param {number} modified_at
+ * @param {JSON} post 
  */
-function populatePostPage(id, type, title, content, created_at, modified_at) {
-    postPageTitle.innerText = title;
+function populatePostPage(post) {
+    postPageTitle.innerText = post.title;
 
-    if (type == 2) {
+    if (post.type == 2) {
         postPageIcon.setAttribute("src", "/assets/hidden.svg");
         postPageIcon.setAttribute("alt", "Unlisted Post");
         postPageIcon.setAttribute("title", "Unlisted Post");
         postPageIcon.style.display = "block";
-    } else if (type == 3) {
+    } else if (post.type == 3) {
         postPageIcon.setAttribute("src", "/assets/pin.svg");
         postPageIcon.setAttribute("alt", "Pinned Post");
         postPageIcon.setAttribute("title", "Pinned Post");
@@ -171,13 +172,13 @@ function populatePostPage(id, type, title, content, created_at, modified_at) {
         postPageIcon.style.display = "none";
     }
 
-    postPageContent.innerHTML = parseMarkdown(content);
-    let creationDate = new Date(Math.round(created_at)).toLocaleString();
-    let modifiedDate = new Date(Math.round(modified_at)).toLocaleString();
-    postPageCreated.innerText = "Created on " + (creationDate == "Invalid Date" ? created_at : creationDate);
-    postPageModified.innerText = "Last modified on " + (modifiedDate == "Invalid Date" ? modified_at : modifiedDate);
-    postPageId.innerText = id;
-    postViewId = id;
+    postPageContent.innerHTML = parseMarkdown(post.content);
+    let creationDate = new Date(Math.round(post.created_at)).toLocaleString();
+    let modifiedDate = new Date(Math.round(post.modified_at)).toLocaleString();
+    postPageCreated.innerText = "Created on " + (creationDate == "Invalid Date" ? post.created_at : creationDate);
+    postPageModified.innerText = "Last modified on " + (modifiedDate == "Invalid Date" ? post.modified_at : modifiedDate);
+    postPageId.innerText = post.id;
+    postViewId = post.id;
 
     let images = postPageContent.getElementsByTagName("img");
 
@@ -191,55 +192,46 @@ function populatePostPage(id, type, title, content, created_at, modified_at) {
     }
 }
 
-// TODO: Take a post object as a parameter
 /**
  * Populates the Edit page with a post.
- * @param {string} id
- * @param {string} title
- * @param {string} content
+ * @param {JSON} post
  */
-function populateEditPage(id, type, title, content) {
-    editPageIdInput.value = id;
-    editPageTypeInput.selectedIndex = type - 1;
-    if (type == 4) {
+function populateEditPage(post) {
+    editPageIdInput.value = post.id;
+    editPageTypeInput.selectedIndex = post.type - 1;
+    if (post.type == 4) {
         editPageTypeInput.disabled = true;
+        editPageTypeInput.style.cursor = "not-allowed";
+        editPagePostReturn.style.display = "none";
     } else {
         editPageTypeInput.disabled = false;
-    }
-    editPageTitleInput.value = title;
-    editPageContentInput.value = content;
-    if (id != "sidebar") {
-        editPagePostReturn.innerText = "Post " + id;
+        editPageTypeInput.style.cursor = "pointer";
+        editPagePostReturn.innerText = "Post " + post.id;
         editPagePostReturn.style.display = "inline-block";
-    } else {
-        editPagePostReturn.style.display = "none";
     }
-    postViewId = id;
+    editPageTitleInput.value = post.title;
+    editPageContentInput.value = post.content;
+    postViewId = post.id;
 }
 
-// TODO: Take a post object as a parameter instead
 /**
  * Creates a Element for a post (to be added to the List page).
- * @param {number} id
- * @param {string} title
- * @param {string} content
- * @param {number} created_at
- * @param {number} modified_at
+ * @param {JSON} post 
  * @returns {Element}
  */
-function createPostElement(id, type, title, content, created_at, modified_at) {
+function createPostElement(post) {
     let postElement = document.createElement("div");
     postElement.className = "post"
-    postElement.id = "post-" + id;
+    postElement.id = "post-" + post.id;
 
     let postElementTitle = document.createElement("a");
     postElementTitle.className = "large-text text-link";
-    postElementTitle.innerText = title;
+    postElementTitle.innerText = post.title;
     postElementTitle.tabIndex = 0;
-    postElementTitle.href = "/post/" + id;
+    postElementTitle.href = "/post/" + post.id;
     postElement.appendChild(postElementTitle);
 
-    if (type == 3) {
+    if (post.type == 3) {
         let postElementIcon = document.createElement("img");
         postElementIcon.className = "post-icon";
         postElementIcon.setAttribute("src", "/assets/pin.svg");
@@ -250,21 +242,21 @@ function createPostElement(id, type, title, content, created_at, modified_at) {
 
     let postElementContent = document.createElement("p");
     postElementContent.className = "post-markdown-container";
-    postElementContent.innerHTML = parseMarkdown(content);
+    postElementContent.innerHTML = parseMarkdown(post.content);
     postElement.appendChild(postElementContent);
 
     let postElementCreated = document.createElement("small");
     postElementCreated.className = "small-text";
-    let creationDate = new Date(Math.round(created_at)).toLocaleString();
-    postElementCreated.innerText = "Created on " + (creationDate == "Invalid Date" ? created_at : creationDate);
+    let creationDate = new Date(Math.round(post.created_at)).toLocaleString();
+    postElementCreated.innerText = "Created on " + (creationDate == "Invalid Date" ? post.created_at : creationDate);
     postElement.appendChild(postElementCreated);
 
     postElement.appendChild(document.createElement("br"));
 
     let postElementModified = document.createElement("small");
     postElementModified.className = "small-text";
-    let modifiedDate = new Date(Math.round(modified_at)).toLocaleString();
-    postElementModified.innerText = "Last modified on " + (modifiedDate == "Invalid Date" ? modified_at : modifiedDate);
+    let modifiedDate = new Date(Math.round(post.modified_at)).toLocaleString();
+    postElementModified.innerText = "Last modified on " + (modifiedDate == "Invalid Date" ? post.modified_at : modifiedDate);
     postElement.appendChild(postElementModified);
 
 
@@ -272,7 +264,7 @@ function createPostElement(id, type, title, content, created_at, modified_at) {
         // Stop the link from actually redirecting
         event.preventDefault();
 
-        showPostPage(true, { id: id, type: type, title: title, content: content, created_at: created_at, modified_at: modified_at });
+        showPostPage(true, post);
     });
 
     let images = postElementContent.getElementsByTagName("img");
@@ -312,19 +304,10 @@ function populateListPage(posts, search) {
     }
 
     for (let post of posts) {
-        let postElement = createPostElement(post.id, post.type, post.title, post.content, post.created_at, post.modified_at);
+        let postElement = createPostElement(post);
         listPage.appendChild(postElement);
         listPage.appendChild(document.createElement("hr"));
     }
-
-    /*
-    for (let i = 0; i < posts.length; i++) {
-        let postObject = posts[i];
-        let postElement = createPostElement(postObject.id, postObject.type, postObject.title, postObject.content, postObject.created_at, postObject.modified_at);
-        listPage.appendChild(postElement);
-        listPage.appendChild(document.createElement("hr"));
-    }
-        */
 
     listPagePopulated = true;
 }
@@ -365,7 +348,7 @@ function showPostPage(history, post) {
     hideAllPages();
 
     if (post) {
-        populatePostPage(post.id, post.type, post.title, post.content, post.created_at, post.modified_at);
+        populatePostPage(post);
         currentPost = post;
     }
 
@@ -391,11 +374,14 @@ function showEditPage(history, post) {
 
         console.log(post);
 
-        if (post.sidebar) {
-            populateEditPage("sidebar", 4, "Sidebar", post.content);
+        if (post.special == "sidebar") {
+            populateEditPage({ "id": "sidebar", "type": 4, "title": "Sidebar", "content": post.content} );
             post.id = "sidebar";
+        } else if (post.special == "404") {
+            populateEditPage({ "id": "404", "type": 4, "title": "404 Page", "content": post.content} );
+            post.id = "404";
         } else {
-            populateEditPage(post.id, post.type, post.title, post.content);
+            populateEditPage(post);
         }
     }
 
@@ -432,6 +418,13 @@ function showSearchPage(history) {
     if (history) {
         pushHistoryState("/search", 4);
     }
+}
+
+async function show404Page() {
+    hideAllPages();
+    let notFoundPost = await fetchApi("info/5");
+    notFoundPageContent.innerHTML = parseMarkdown(notFoundPost.content);
+    notFoundPage.style.display = "block";
 }
 
 /**
@@ -503,8 +496,12 @@ function pushHistoryState(url, page, data) {
 async function getPost(id) {
     if (id == "sidebar") {
         let sidebarJSON = await fetchApi("info/4");
-        sidebarJSON.sidebar = true;
+        sidebarJSON.special = "sidebar";
         return sidebarJSON;
+    } else if (id == "404") {
+        let postJSON = await fetchApi("info/5");
+        postJSON.special = "404";
+        return postJSON;
     } else {
         return await fetchApi(`post/${id}`);
     }
@@ -531,6 +528,7 @@ async function populateMargins() {
 
     headerLogo.src = logo;
     headerLogo.setAttribute("alt", title + " Logo");
+    headerLogo.setAttribute("title", title + " Logo");
     headerTitle.innerHTML = title;
     headerSubtitle.innerHTML = subtitle;
     headerSearchbarLabel.innerHTML = "Search " + title;
@@ -733,7 +731,7 @@ editPageLoad.addEventListener("click", async function () {
             let loadedPost = await getPost(editPageIdInput.value.toLowerCase());
 
             if (editPageIdInput.value.toLowerCase() == "sidebar") {
-                loadedPost.sidebar = true;
+                loadedPost.special = "sidebar";
             }
 
             showEditPage(true, loadedPost);
@@ -842,7 +840,13 @@ editPageSave.addEventListener("click", async function () {
             post = await modifyPost(editPageIdInput.value, editPageTypeInput.value, editPageTitleInput.value, editPageContentInput.value);
         }
 
-        window.location.href = (post == "sidebar" ? "/" : "/post/" + post);
+        if (post == "4") {
+            window.location.href = "/";
+        } else if (post == "5") {
+            window.location.href = "/404";
+        } else {
+            window.location.href = "/post/" + post;
+        }
     } catch (err) {
         console.error(err);
         editPageNotice.innerText = err.message;
@@ -984,6 +988,8 @@ window.onload = async function () {
             showListPage(false, searchPosts, 0, true);
 
             pushHistoryState(`/search?type=${type}&query=${query}${!Number.isNaN(Number.parseFloat(startDate)) ? "&startDate=" + startDate : ""}${!Number.isNaN(Number.parseFloat(endDate)) ? "&endDate=" + endDate : ""}`, 1, { "posts": searchPosts, "search": true });
+        } else {
+            await show404Page();
         }
     } catch (err) {
         showError(err);

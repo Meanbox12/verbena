@@ -422,7 +422,7 @@ label {
     margin: 20px;
 }
 
-/* Rule for small screens */
+/* TODO: Fix the mobile UI */
 @media (max-width: 1150px) {
 
     body {
