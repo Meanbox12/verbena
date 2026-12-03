@@ -28,13 +28,12 @@ async function loadDatabase(fileName) {
 
     const postsTableCommand = `
     CREATE TABLE IF NOT EXISTS posts (
-    number INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL UNIQUE,
-    id TEXT NOT NULL UNIQUE,
+    id TEXT NOT NULL PRIMARY KEY UNIQUE,
     type INTEGER NOT NULL,
     title TEXT NOT NULL,
     content TEXT,
-    created_at TEXT NOT NULL,
-    modified_at TEXT NOT NULL
+    created_at INTEGER NOT NULL,
+    modified_at INTEGER NOT NULL
     )
     `
 
@@ -199,14 +198,7 @@ async function modifyPost(id, type, title, content) {
 
     console.log(id);
 
-    // TODO: Is it better to just have the sidebar be in the posts DB...?
-    if (id == "sidebar") {
-        postJSON = await dbGet("UPDATE info SET content = ? WHERE id = 4 RETURNING *", [content]);
-    } else if (id == "404") {
-        postJSON = await dbGet("UPDATE info SET content = ? WHERE id = 5 RETURNING *", [content]);
-    } else {
-        postJSON = await dbGet("UPDATE posts SET type = ?, title = ?, content = ?, modified_at = ? WHERE id = ? RETURNING *", [type, title, content, time, id]);
-    }
+    postJSON = await dbGet("UPDATE posts SET type = ?, title = ?, content = ?, modified_at = ? WHERE id = ? RETURNING *", [type, title, content, time, id]);
 
     console.log("Modified post with ID " + postJSON.id);
     return postJSON;
@@ -221,12 +213,6 @@ async function deletePost(id) {
 
     // Delete the post
     let postJSON = await dbGet("DELETE FROM posts WHERE id = ? RETURNING *", [id]);
-
-    // Reindex post IDs
-    await dbRun("UPDATE posts SET number = number - 1 WHERE number > ?", [postJSON.number]);
-
-    // Update the row count
-    await dbRun("UPDATE sqlite_sequence SET seq = ? WHERE name = ?", [await getPostCount() - 1, "posts"]);
 
     console.log("Deleted post with ID " + postJSON.id);
     return postJSON;
@@ -365,12 +351,8 @@ app.get("/api/search", async (req, res) => {
 
 app.get("/api/posts", async (req, res) => {
     try {
-
-        // Put the pinned posts at the top
-        let postsObject = (await dbAll("SELECT * FROM posts WHERE type = 3")).reverse();
-
-        postsObject = postsObject.concat((await dbAll("SELECT * FROM posts WHERE type != 2")).reverse());
-
+        // Pinned posts at the top
+        let postsObject = (await dbAll("SELECT * FROM posts WHERE type = 3 ORDER BY created_at DESC")).concat((await dbAll("SELECT * FROM posts WHERE type == 1 ORDER BY created_at DESC")));
         res.status(200).send(postsObject);
     } catch (err) {
         console.error(err);

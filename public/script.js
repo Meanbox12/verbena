@@ -203,11 +203,13 @@ function populateEditPage(post) {
         editPageTypeInput.disabled = true;
         editPageTypeInput.style.cursor = "not-allowed";
         editPagePostReturn.style.display = "none";
+        editPageTitleInput.style.cursor = "not-allowed";
     } else {
         editPageTypeInput.disabled = false;
         editPageTypeInput.style.cursor = "pointer";
         editPagePostReturn.innerText = "Post " + post.id;
         editPagePostReturn.style.display = "inline-block";
+        editPageTitleInput.style.cursor = "text";
     }
     editPageTitleInput.value = post.title;
     editPageContentInput.value = post.content;
@@ -371,18 +373,8 @@ function showEditPage(history, post) {
     editPage.style.display = "block";
 
     if (post) {
-
         console.log(post);
-
-        if (post.special == "sidebar") {
-            populateEditPage({ "id": "sidebar", "type": 4, "title": "Sidebar", "content": post.content} );
-            post.id = "sidebar";
-        } else if (post.special == "404") {
-            populateEditPage({ "id": "404", "type": 4, "title": "404 Page", "content": post.content} );
-            post.id = "404";
-        } else {
-            populateEditPage(post);
-        }
+        populateEditPage(post);
     }
 
     if (editPageTitleInput.value != "") {
@@ -394,11 +386,7 @@ function showEditPage(history, post) {
     }
 
     if (history) {
-        if (post?.sidebar) {
-            pushHistoryState("/edit?post=sidebar", 3, { "post": post });
-        } else {
-            pushHistoryState("/edit" + (post?.id ? "?post=" + post.id : ""), 3, { "post": post });
-        }
+        pushHistoryState("/edit" + (post?.id ? "?post=" + post.id : ""), 3, { "post": post });
     }
 }
 
@@ -494,17 +482,7 @@ function pushHistoryState(url, page, data) {
  * @returns {Promise<JSON>}
  */
 async function getPost(id) {
-    if (id == "sidebar") {
-        let sidebarJSON = await fetchApi("info/4");
-        sidebarJSON.special = "sidebar";
-        return sidebarJSON;
-    } else if (id == "404") {
-        let postJSON = await fetchApi("info/5");
-        postJSON.special = "404";
-        return postJSON;
-    } else {
-        return await fetchApi(`post/${id}`);
-    }
+    return await fetchApi(`post/${id}`);
 }
 
 /**
@@ -840,9 +818,9 @@ editPageSave.addEventListener("click", async function () {
             post = await modifyPost(editPageIdInput.value, editPageTypeInput.value, editPageTitleInput.value, editPageContentInput.value);
         }
 
-        if (post == "4") {
+        if (post == "sidebar") {
             window.location.href = "/";
-        } else if (post == "5") {
+        } else if (post == "404") {
             window.location.href = "/404";
         } else {
             window.location.href = "/post/" + post;
