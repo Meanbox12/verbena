@@ -42,6 +42,19 @@
 
                 <!-- TODO: Either split the content page into seperate pages and have a page number selector, or only load a certain amount of posts at a time -->
 
+                <div id="list-page-post" class="post" style="display: none;">
+                    <a id="list-page-post-title" class="large-text text-link" tabindex="0">Title</a>
+                    <img id="list-page-post-icon" class="post-icon" alt="No Post Icon" style="display: none;">
+                    <p id="list-page-post-content" class="post-markdown-container"></p>
+                    <small id="list-page-post-created" class="small-text"></small>
+                    <br>
+                    <small id="list-page-post-modified" class="small-text"></small>
+                    <br>
+                    <button id="list-page-post-like" class="text-button" style="display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 10px;">
+                        <img src="/assets/like.svg" alt="Like" title="Like" style="margin: 0; max-height: var(--secondary-font-size); width: var(--secondary-font-size); object-fit: contain;">
+                        <div id="list-page-post-like-text" class="normal-text" style="max-height: 20px;">0</div>
+                    </button>
+                </div>
             </div>
 
             <div id="post-page" class="page" style="display: none;">

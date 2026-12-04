@@ -17,6 +17,7 @@ const headerSearchbarButton = document.getElementById("header-searchbar-button")
 const headerSearchbarAdvanced = document.getElementById("header-searchbar-advanced");
 
 const listPage = document.getElementById("list-page");
+const listPagePost = document.getElementById("list-page-post");
 
 const postPage = document.getElementById("post-page");
 const postPageReturn = document.getElementById("post-page-return");
@@ -222,52 +223,14 @@ function populateEditPage(post) {
  * @returns {Element}
  */
 function createPostElement(post) {
-    let postElement = document.createElement("div");
-    postElement.className = "post"
+
+    let postElement = listPagePost.cloneNode(true);
     postElement.id = "post-" + post.id;
+    postElement.style.display = "block";
 
-    let postElementTitle = document.createElement("a");
-    postElementTitle.className = "large-text text-link";
+    let postElementTitle = postElement.querySelector("#list-page-post-title");
     postElementTitle.innerText = post.title;
-    postElementTitle.tabIndex = 0;
     postElementTitle.href = "/post/" + post.id;
-    postElement.appendChild(postElementTitle);
-
-    if (post.type == 3) {
-        let postElementIcon = document.createElement("img");
-        postElementIcon.className = "post-icon";
-        postElementIcon.setAttribute("src", "/assets/pin.svg");
-        postElementIcon.setAttribute("alt", "Pinned Post");
-        postElementIcon.setAttribute("title", "Pinned Post");
-        postElement.appendChild(postElementIcon);
-    }
-
-    let postElementContent = document.createElement("p");
-    postElementContent.className = "post-markdown-container";
-    postElementContent.innerHTML = parseMarkdown(post.content);
-    postElement.appendChild(postElementContent);
-
-    let postElementCreated = document.createElement("small");
-    postElementCreated.className = "small-text";
-    let creationDate = new Date(Math.round(post.created_at)).toLocaleString();
-    postElementCreated.innerText = "Created on " + (creationDate == "Invalid Date" ? post.created_at : creationDate);
-    postElement.appendChild(postElementCreated);
-
-    postElement.appendChild(document.createElement("br"));
-
-    let postElementModified = document.createElement("small");
-    postElementModified.className = "small-text";
-    let modifiedDate = new Date(Math.round(post.modified_at)).toLocaleString();
-    postElementModified.innerText = "Last modified on " + (modifiedDate == "Invalid Date" ? post.modified_at : modifiedDate);
-    postElement.appendChild(postElementModified);
-
-    postElement.appendChild(document.createElement("br"));
-
-    let postElementLike = document.createElement("button");
-    postElementLike.innerHTML = '<img src="/assets/like.svg" alt="Like" title="Like" style="width: var(--secondary-font-size);">';
-    postElementLike.className = "normal-text text-button";
-    postElement.appendChild(postElementLike);
-
     postElementTitle.addEventListener("click", async function (event) {
         // Stop the link from actually redirecting
         event.preventDefault();
@@ -275,12 +238,31 @@ function createPostElement(post) {
         showPostPage(true, post);
     });
 
+    if (post.type == 3) {
+        let postElementIcon = postElement.querySelector("#list-page-post-icon");
+        postElementIcon.setAttribute("src", "/assets/pin.svg");
+        postElementIcon.setAttribute("alt", "Pin");
+        postElementIcon.setAttribute("title", "Pinned Post");
+        postElementIcon.style.display = "inline";
+    }
+
+    let postElementContent = postElement.querySelector("#list-page-post-content");
+    postElementContent.innerHTML = parseMarkdown(post.content);
+
+    let postElementCreated = postElement.querySelector("#list-page-post-created");
+    let creationDate = new Date(Math.round(post.created_at)).toLocaleString();
+    postElementCreated.innerText = "Created on " + (creationDate == "Invalid Date" ? post.created_at : creationDate);
+
+    let postElementModified = postElement.querySelector("#list-page-post-modified");
+    let modifiedDate = new Date(Math.round(post.modified_at)).toLocaleString();
+    postElementModified.innerText = "Last modified on " + (modifiedDate == "Invalid Date" ? post.modified_at : modifiedDate);
+
+    let postElementLike = postElement.querySelector("#list-page-post-like");
     postElementLike.addEventListener("click", function() {
         alert("Thanks!");
     });
 
     let images = postElementContent.getElementsByTagName("img");
-
     for (let i of images) {
         i.addEventListener("click", function () {
             showImageViewer(i);
