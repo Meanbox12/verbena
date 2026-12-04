@@ -496,6 +496,21 @@ async function getPostCount() {
 }
 
 /**
+ * Populates the site's color and style variables.
+ */
+async function populateStyles() {
+    let root = document.querySelector(":root");
+
+    root.style.setProperty("--background-color", await getInfo("background-color"));
+    root.style.setProperty("--header-color", await getInfo("header-color"));
+    root.style.setProperty("--sidebar-color", await getInfo("sidebar-color"));
+    root.style.setProperty("--border-color", await getInfo("border-color"));
+    root.style.setProperty("--button-color", await getInfo("button-color"));
+    root.style.setProperty("--button-hover-color", await getInfo("button-hover-color"));
+    root.style.setProperty("--button-click-color", await getInfo("button-click-color"));
+}
+
+/**
  * Populates the site's header and sidebar.
  */
 async function populateMargins() {
@@ -937,6 +952,7 @@ window.onpopstate = async function (event) {
     }
 }
 
+// TODO: Fix the split-second delay between the page loading and the styles populating
 window.onload = async function () {
 
     let pathnameArray = window.location.pathname.split("/");
@@ -945,6 +961,7 @@ window.onload = async function () {
     }
 
     try {
+        await populateStyles();
         await populateMargins();
 
         if (pathnameArray == "") {
@@ -983,5 +1000,7 @@ window.onload = async function () {
         }
     } catch (err) {
         showError(err);
+    } finally {
+        document.documentElement.classList.remove("loading");
     }
 };
