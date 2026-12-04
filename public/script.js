@@ -26,6 +26,8 @@ const postPageIcon = document.getElementById("post-page-icon");
 const postPageContent = document.getElementById("post-page-content");
 const postPageCreated = document.getElementById("post-page-created");
 const postPageModified = document.getElementById("post-page-modified");
+const postPageLike = document.getElementById("post-page-like");
+const postPageLikeText = document.getElementById("post-page-like-text");
 const postPageId = document.getElementById("post-page-id");
 const postPageRaw = document.getElementById("post-page-raw");
 const postPageEdit = document.getElementById("post-page-edit");
@@ -178,6 +180,7 @@ function populatePostPage(post) {
     let modifiedDate = new Date(Math.round(post.modified_at)).toLocaleString();
     postPageCreated.innerText = "Created on " + (creationDate == "Invalid Date" ? post.created_at : creationDate);
     postPageModified.innerText = "Last modified on " + (modifiedDate == "Invalid Date" ? post.modified_at : modifiedDate);
+    postPageLikeText.innerText = post.likes;
     postPageId.innerText = post.id;
     postViewId = post.id;
 
@@ -258,8 +261,10 @@ function createPostElement(post) {
     postElementModified.innerText = "Last modified on " + (modifiedDate == "Invalid Date" ? post.modified_at : modifiedDate);
 
     let postElementLike = postElement.querySelector("#list-page-post-like");
-    postElementLike.addEventListener("click", function() {
-        alert("Thanks!");
+    let postElementLikeText = postElementLike.querySelector("#list-page-post-like-text");
+    postElementLikeText.innerText = post.likes;
+    postElementLike.addEventListener("click", async function() {
+        await likePost(post.id, postElementLikeText);
     });
 
     let images = postElementContent.getElementsByTagName("img");
@@ -643,6 +648,13 @@ async function populateSearch() {
     }
 }
 
+async function likePost(id, element) {
+    let response = await fetchApi("like/" + id, {
+        "method": "POST"
+    });
+    element.innerText = response;
+}
+
 // Event Listeners
 
 headerSearchbar.addEventListener("keydown", async function (event) {
@@ -736,6 +748,10 @@ editPageContentInput.addEventListener("input", function () {
 editPageUploadAlt.addEventListener("input", function () {
     let imgCode = editPageUploadCode.innerText.split("]").at(-1);
     editPageUploadCode.innerText = `![${editPageUploadAlt.value}]${imgCode}`;
+});
+
+postPageLike.addEventListener("click", async function() {
+    await likePost(postViewId, postPageLikeText);
 });
 
 postPageDelete.addEventListener("click", async function () {

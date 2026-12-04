@@ -33,7 +33,8 @@ async function loadDatabase(fileName) {
     title TEXT NOT NULL,
     content TEXT,
     created_at INTEGER NOT NULL,
-    modified_at INTEGER NOT NULL
+    modified_at INTEGER NOT NULL,
+    likes INTEGER NOT NULL
     )
     `
 
@@ -237,8 +238,6 @@ async function hash(input) {
     return hashHex;
 }
 
-// TODO: Add an anonymous like counter to posts
-
 // Handlers
 
 app.post("/api/create", async (req, res) => {
@@ -342,6 +341,21 @@ app.get("/api/search", async (req, res) => {
 
     try {
         res.status(200).send(await dbAll(dbString, dbStringParams));
+    } catch (err) {
+        console.error(err);
+        res.status(500).send(err.message);
+    }
+});
+
+app.post("/api/like/:postid", async (req, res) => {
+    try {
+        let currentLikeCount = await dbGet("SELECT likes FROM posts WHERE id = ?", [req.params.postid]);
+        if (currentLikeCount) {
+            let postObject = await dbGet("UPDATE posts SET likes = ? WHERE id = ? RETURNING *", [currentLikeCount.likes + 1, req.params.postid]);
+            return res.status(200).send(postObject.likes);
+        } else {
+            return res.status(400).send("Invalid post ID.");
+        }
     } catch (err) {
         console.error(err);
         res.status(500).send(err.message);

@@ -50,9 +50,9 @@
                     <br>
                     <small id="list-page-post-modified" class="small-text"></small>
                     <br>
-                    <button id="list-page-post-like" class="text-button" style="display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 10px;">
-                        <img src="/assets/like.svg" alt="Like" title="Like" style="margin: 0; max-height: var(--secondary-font-size); width: var(--secondary-font-size); object-fit: contain;">
-                        <div id="list-page-post-like-text" class="normal-text" style="max-height: 20px;">0</div>
+                    <button id="list-page-post-like" class="text-button like-button">
+                        <img src="/assets/like.svg" alt="Like" title="Like">
+                        <div id="list-page-post-like-text" class="normal-text"></div>
                     </button>
                 </div>
             </div>
@@ -70,6 +70,11 @@
 
                         <small class="small-text" id="post-page-created"></small><br>
                         <small class="small-text" id="post-page-modified"></small>
+
+                        <button id="post-page-like" class="text-button like-button">
+                            <img src="/assets/like.svg" alt="Like" title="Like">
+                            <div id="post-page-like-text" class="normal-text"></div>
+                        </button>
                     </div>
 
                     <div id="post-page-header-right">

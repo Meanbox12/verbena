@@ -81,6 +81,25 @@ body {
     background-color: var(--button-click-color);
 }
 
+.like-button {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 10px;
+}
+
+.like-button>img{
+    margin: 0;
+    max-height: var(--secondary-font-size);
+    width: var(--secondary-font-size);
+    object-fit: contain;
+}
+
+.like-button>div {
+    max-height: var(--secondary-font-size);
+}
+
 .text-input {
     cursor: text;
 }
