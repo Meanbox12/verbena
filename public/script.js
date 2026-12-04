@@ -83,14 +83,14 @@ const errorPageReturn = document.getElementById("error-page-return");
 
 let postViewId = "";
 let currentPost;
-let currentList;
 let postViewType = 1;
 let stateNum = 0;
+let cachedPosts;
+let cachedInfo;
 
 let previousScroll = 0;
 
 let faithfulMarkdown = false;
-let listPagePopulated = false;
 
 // https://stackoverflow.com/questions/78319359/
 window.history.scrollRestoration = "manual";
@@ -135,7 +135,7 @@ function showImageViewer(image) {
  */
 async function handleReturn() {
     try {
-        showListPage(true, (listPagePopulated ? null : await getAllPosts()), previousScroll);
+        showListPage(true, (cachedPosts ? null : await getAllPosts()), previousScroll);
         previousScroll = 0;
     } catch (err) {
         showError(err);
@@ -307,8 +307,6 @@ function populateListPage(posts, search) {
         listPage.appendChild(postElement);
         listPage.appendChild(document.createElement("hr"));
     }
-
-    listPagePopulated = true;
 }
 
 /**
@@ -321,9 +319,9 @@ function populateListPage(posts, search) {
 function showListPage(history, posts, scroll, search) {
     hideAllPages();
 
-    if (posts && JSON.stringify(posts) != JSON.stringify(currentList)) {
+    if (posts && JSON.stringify(posts) != JSON.stringify(cachedPosts)) {
         populateListPage(posts, search);
-        currentList = posts;
+        cachedPosts = posts;
     }
 
     listPage.style.display = "block";
@@ -370,7 +368,6 @@ function showEditPage(history, post) {
     editPage.style.display = "block";
 
     if (post) {
-        console.log(post);
         populateEditPage(post);
     }
 
@@ -407,7 +404,7 @@ function showSearchPage(history) {
 
 async function show404Page() {
     hideAllPages();
-    let notFoundPost = await fetchApi("info/5");
+    let notFoundPost = await getPost("404");
     notFoundPageContent.innerHTML = parseMarkdown(notFoundPost.content);
     notFoundPage.style.display = "block";
 }
@@ -482,6 +479,14 @@ async function getPost(id) {
     return await fetchApi(`post/${id}`);
 }
 
+async function getInfo(id, refetch) {
+    if (refetch || !cachedInfo) {
+        cachedInfo = await fetchApi("info");
+    }
+
+    return cachedInfo[cachedInfo.findIndex(item => item.id == id)].value;
+}
+
 /**
  * Gets the current post count from the server.
  * @returns {number}
@@ -494,12 +499,10 @@ async function getPostCount() {
  * Populates the site's header and sidebar.
  */
 async function populateMargins() {
-
-    let info = await fetchApi("info");
-
-    let title = info[0].content;
-    let subtitle = info[1].content;
-    let logo = info[2].content;
+    
+    let title = await getInfo("title");
+    let subtitle = await getInfo("subtitle");
+    let logo = await getInfo("logo");
 
     headerLogo.src = logo;
     headerLogo.setAttribute("alt", title + " Logo");
@@ -625,6 +628,7 @@ async function search(type, query, startDate, endDate) {
  * @returns {Promise<JSON>}
  */
 async function getAllPosts() {
+    console.log("Got all posts");
     return await fetchApi("posts");
 }
 

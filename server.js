@@ -40,8 +40,8 @@ async function loadDatabase(fileName) {
 
     const infoTableCommand = `
     CREATE TABLE IF NOT EXISTS info (
-    type INTEGER PRIMARY KEY,
-    content TEXT NOT NULL
+    id TEXT NOT NULL PRIMARY KEY UNIQUE,
+    value TEXT NOT NULL
     )
     `
 
@@ -196,8 +196,6 @@ async function createPost(type, title, content) {
 async function modifyPost(id, type, title, content) {
     let time = Date.now();
     let postJSON;
-
-    console.log(id);
 
     postJSON = await dbGet("UPDATE posts SET type = ?, title = ?, content = ?, modified_at = ? WHERE id = ? RETURNING *", [type, title, content, time, id]);
 
