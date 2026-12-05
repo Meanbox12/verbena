@@ -14,7 +14,6 @@ const FILE_SIZE_LIMIT = 1000000000;
 const upload = multer({ dest: "public/uploads/temp/", limits: { fileSize: FILE_SIZE_LIMIT } }); // NOSONAR
 let db;
 
-app.use(express.static(path.join(__dirname, "/public")));
 app.use(express.json());
 
 // Functions
@@ -47,10 +46,6 @@ async function loadDatabase(fileName) {
 
     await dbRun(postsTableCommand);
     await dbRun(infoTableCommand);
-
-    let updatedCount = await getPostCount();
-    await dbRun("UPDATE sqlite_sequence SET seq = ? WHERE name = ?", [updatedCount, "posts"]);
-    console.log("Updated the post count to " + updatedCount);
 }
 
 /**
@@ -234,6 +229,49 @@ async function hash(input) {
         .join("");
 
     return hashHex;
+}
+
+// TODO: Surely there's a better way to do this...
+// TODO: add a place where users can put links to fonts or upload files
+async function sendIndex() {
+    let indexFile = fs.readFileSync(INDEX_FILE, "utf-8");
+
+    let infoTable = await dbAll("SELECT * from info");
+
+    indexFile = indexFile.replace("<!-- Style Variables -->", `
+        <style>
+            :root {
+                --background-color: ${infoTable[3].value};
+                --header-color: ${infoTable[4].value};
+                --sidebar-color: ${infoTable[5].value};
+                --border-color: ${infoTable[6].value};
+                --button-color: ${infoTable[7].value};
+                --button-hover-color: ${infoTable[8].value};
+                --button-click-color: ${infoTable[9].value};
+                --corner-rounding: ${infoTable[10].value};
+                --sidebar-width: ${infoTable[11].value};
+                --content-width: ${infoTable[12].value};
+                --primary-font: ${infoTable[13].value};
+                --primary-font-weight: ${infoTable[14].value};
+                --primary-font-size: ${infoTable[15].value};
+                --primary-font-color: ${infoTable[16].value};
+                --secondary-font: ${infoTable[17].value};
+                --secondary-font-weight: ${infoTable[18].value};
+                --secondary-font-size: ${infoTable[19].value};
+                --secondary-font-color: ${infoTable[20].value};
+                --tertiary-font: ${infoTable[21].value}
+                --tertiary-font-weight: ${infoTable[22].value};
+                --tertiary-font-size: ${infoTable[23].value};
+                --tertiary-font-color: ${infoTable[24].value};
+                --code-font: ${infoTable[25].value};
+                --code-font-weight: ${infoTable[26].value};
+                --code-font-size: ${infoTable[27].value};
+                --code-font-color: ${infoTable[28].value};
+            }
+        </style>
+        `);
+
+    return indexFile;
 }
 
 // Handlers
@@ -433,25 +471,31 @@ app.post("/api/upload", upload.single("file"), async (req, res) => {
     }
 });
 
-app.get("/post/:postid", (req, res) => {
-    res.sendFile(INDEX_FILE);
+
+// TODO: Update sendIndex to cache the index file so that these handlers don't need to be async
+app.get("/post/:postid", async (req, res) => {
+    res.type("html").send(await sendIndex());
 });
 
-app.get("/edit", (req, res) => {
-    res.sendFile(INDEX_FILE);
+app.get("/edit", async (req, res) => {
+    res.type("html").send(await sendIndex());
 });
 
-app.get("/search", (req, res) => {
-    res.sendFile(INDEX_FILE);
+app.get("/search", async (req, res) => {
+    res.type("html").send(await sendIndex());
 });
 
-app.get("/", (req, res) => {
-    res.sendFile(INDEX_FILE);
+app.get("/", async (req, res) => {
+    res.type("html").send(await sendIndex());
 });
+
+app.use(express.static(path.join(__dirname, "/public"), {
+    index: false
+}));
 
 // 404 page
-app.all('/{*splat}', (req, res) => {
-    res.sendFile(INDEX_FILE);
+app.all('/{*splat}', async (req, res) => {
+    res.type("html").send(await sendIndex());
 });
 
 // Main

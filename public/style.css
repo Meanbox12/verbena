@@ -1,5 +1,6 @@
 :root {
-    --background-color: #e5c7fc;
+    /*
+    --background-color: #ff0000;
     --header-color: #c19eff;
     --sidebar-color: #e5c7fc;
     --border-color: #7c55ba;
@@ -30,6 +31,7 @@
     --code-font-weight: 300;
     --code-font-size: 18px;
     --code-font-color: #303030;
+    */
 }
 
 body {

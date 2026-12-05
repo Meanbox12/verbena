@@ -263,7 +263,7 @@ function createPostElement(post) {
     let postElementLike = postElement.querySelector("#list-page-post-like");
     let postElementLikeText = postElementLike.querySelector("#list-page-post-like-text");
     postElementLikeText.innerText = post.likes;
-    postElementLike.addEventListener("click", async function() {
+    postElementLike.addEventListener("click", async function () {
         await likePost(post.id, postElementLikeText);
     });
 
@@ -496,25 +496,10 @@ async function getPostCount() {
 }
 
 /**
- * Populates the site's color and style variables.
- */
-async function populateStyles() {
-    let root = document.querySelector(":root");
-
-    root.style.setProperty("--background-color", await getInfo("background-color"));
-    root.style.setProperty("--header-color", await getInfo("header-color"));
-    root.style.setProperty("--sidebar-color", await getInfo("sidebar-color"));
-    root.style.setProperty("--border-color", await getInfo("border-color"));
-    root.style.setProperty("--button-color", await getInfo("button-color"));
-    root.style.setProperty("--button-hover-color", await getInfo("button-hover-color"));
-    root.style.setProperty("--button-click-color", await getInfo("button-click-color"));
-}
-
-/**
  * Populates the site's header and sidebar.
  */
 async function populateMargins() {
-    
+
     let title = await getInfo("title");
     let subtitle = await getInfo("subtitle");
     let logo = await getInfo("logo");
@@ -769,7 +754,7 @@ editPageUploadAlt.addEventListener("input", function () {
     editPageUploadCode.innerText = `![${editPageUploadAlt.value}]${imgCode}`;
 });
 
-postPageLike.addEventListener("click", async function() {
+postPageLike.addEventListener("click", async function () {
     await likePost(postViewId, postPageLikeText);
 });
 
@@ -952,7 +937,7 @@ window.onpopstate = async function (event) {
     }
 }
 
-// TODO: Fix the split-second delay between the page loading and the styles populating
+// TODO: Fix the split-second delay between the page loading and things populating
 window.onload = async function () {
 
     let pathnameArray = window.location.pathname.split("/");
@@ -961,17 +946,13 @@ window.onload = async function () {
     }
 
     try {
-        await populateStyles();
         await populateMargins();
+
+        let pathnamePage = pathnameArray[1]?.toLowerCase();
 
         if (pathnameArray == "") {
             showListPage(true, await getAllPosts());
-            return;
-        }
-
-        let pathnamePage = pathnameArray[1].toLowerCase();
-
-        if (pathnamePage == "post") {
+        } else if (pathnamePage == "post") {
             showPostPage(true, await getPost(pathnameArray[2]));
         } else if (pathnamePage == "edit") {
             let post = new URLSearchParams(document.location.search).get("post");
@@ -1000,7 +981,5 @@ window.onload = async function () {
         }
     } catch (err) {
         showError(err);
-    } finally {
-        document.documentElement.classList.remove("loading");
     }
 };
