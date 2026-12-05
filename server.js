@@ -8,11 +8,12 @@ const app = express();
 app.disable("x-powered-by");
 
 const PORT = 4000;
-const INDEX_FILE = path.join(__dirname, "public", "index.html");
+const INDEX_FILE_PATH = path.join(__dirname, "public", "index.html");
 const FILE_SIZE_LIMIT = 1000000000;
-
 const upload = multer({ dest: "public/uploads/temp/", limits: { fileSize: FILE_SIZE_LIMIT } }); // NOSONAR
+
 let db;
+let indexFile;
 
 app.use(express.json());
 
@@ -46,6 +47,8 @@ async function loadDatabase(fileName) {
 
     await dbRun(postsTableCommand);
     await dbRun(infoTableCommand);
+    
+    console.log("Databases were successfully loaded.");
 }
 
 /**
@@ -231,14 +234,13 @@ async function hash(input) {
     return hashHex;
 }
 
-// TODO: Surely there's a better way to do this...
-// TODO: add a place where users can put links to fonts or upload files
-async function sendIndex() {
-    let indexFile = fs.readFileSync(INDEX_FILE, "utf-8");
+/**
+ * Updates the indexFile with new style variables.
+ */
+async function updateIndexStyles() {
+    let infoTable = await dbAll("SELECT * from info ORDER BY rowid ASC");
 
-    let infoTable = await dbAll("SELECT * from info");
-
-    indexFile = indexFile.replace("<!-- Style Variables -->", `
+    indexFile = fs.readFileSync(INDEX_FILE_PATH, "utf-8").replace("<!-- Style Variables -->", `
         <style>
             :root {
                 --background-color: ${infoTable[3].value};
@@ -259,7 +261,7 @@ async function sendIndex() {
                 --secondary-font-weight: ${infoTable[18].value};
                 --secondary-font-size: ${infoTable[19].value};
                 --secondary-font-color: ${infoTable[20].value};
-                --tertiary-font: ${infoTable[21].value}
+                --tertiary-font: ${infoTable[21].value};
                 --tertiary-font-weight: ${infoTable[22].value};
                 --tertiary-font-size: ${infoTable[23].value};
                 --tertiary-font-color: ${infoTable[24].value};
@@ -269,9 +271,7 @@ async function sendIndex() {
                 --code-font-color: ${infoTable[28].value};
             }
         </style>
-        `);
-
-    return indexFile;
+    `);
 }
 
 // Handlers
@@ -471,22 +471,20 @@ app.post("/api/upload", upload.single("file"), async (req, res) => {
     }
 });
 
-
-// TODO: Update sendIndex to cache the index file so that these handlers don't need to be async
-app.get("/post/:postid", async (req, res) => {
-    res.type("html").send(await sendIndex());
+app.get("/post/:postid", (req, res) => {
+    res.type("html").send(indexFile);
 });
 
-app.get("/edit", async (req, res) => {
-    res.type("html").send(await sendIndex());
+app.get("/edit", (req, res) => {
+    res.type("html").send(indexFile);
 });
 
-app.get("/search", async (req, res) => {
-    res.type("html").send(await sendIndex());
+app.get("/search", (req, res) => {
+    res.type("html").send(indexFile);
 });
 
-app.get("/", async (req, res) => {
-    res.type("html").send(await sendIndex());
+app.get("/", (req, res) => {
+    res.type("html").send(indexFile);
 });
 
 app.use(express.static(path.join(__dirname, "/public"), {
@@ -494,17 +492,17 @@ app.use(express.static(path.join(__dirname, "/public"), {
 }));
 
 // 404 page
-app.all('/{*splat}', async (req, res) => {
-    res.type("html").send(await sendIndex());
+app.all('/{*splat}', (req, res) => {
+    res.type("html").send(indexFile);
 });
 
 // Main
 
 async function start() {
     await loadDatabase("verbena.db");
+    await updateIndexStyles();
 
     app.listen(PORT, function () {
-        console.log("Databases were successfully loaded.");
         console.log(`Server is online at 127.0.0.1:${PORT}`);
     });
 }

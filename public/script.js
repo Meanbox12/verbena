@@ -628,7 +628,6 @@ async function search(type, query, startDate, endDate) {
  * @returns {Promise<JSON>}
  */
 async function getAllPosts() {
-    console.log("Got all posts");
     return await fetchApi("posts");
 }
 
