@@ -1,39 +1,3 @@
-:root {
-    /*
-    --background-color: #ff0000;
-    --header-color: #c19eff;
-    --sidebar-color: #e5c7fc;
-    --border-color: #7c55ba;
-    --button-color: #ffffff;
-    --button-hover-color: #c2c2c2;
-    --button-click-color: #999999;
-
-    --corner-rounding: 10px;
-    --sidebar-width: 15vw;
-    --content-width: 85vw;
-
-    --primary-font: "BR Segma", sans-serif;
-    --primary-font-weight: 500;
-    --primary-font-size: 35px;
-    --primary-font-color: #000000;
-
-    --secondary-font: "Manjari", sans-serif;
-    --secondary-font-weight: 500;
-    --secondary-font-size: 20px;
-    --secondary-font-color: #000000;
-
-    --tertiary-font: "Manjari", sans-serif;
-    --tertiary-font-weight: 500;
-    --tertiary-font-size: 14px;
-    --tertiary-font-color: #000000;
-
-    --code-font: "Red Hat Mono", monospace;
-    --code-font-weight: 300;
-    --code-font-size: 18px;
-    --code-font-color: #303030;
-    */
-}
-
 body {
     background-color: var(--background-color);
     padding: 0;
