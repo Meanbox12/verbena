@@ -95,8 +95,6 @@ let faithfulMarkdown = false;
 // https://stackoverflow.com/questions/78319359/
 window.history.scrollRestoration = "manual";
 
-// TODO: Make posts a Javascript class instead of just JSON objects?
-
 // Functions
 
 /**
@@ -112,6 +110,34 @@ function parseMarkdown(markdown) {
         let editedMarkdown = markdown.replaceAll("\n", "  \n");
         return marked.parse(editedMarkdown);
     }
+}
+
+/**
+ * Sets a cookie in browser storage.
+ * @param {string} name 
+ * @param {string} value 
+ * @param {number} days The number of days until the cookie expires.
+ */
+function setCookie(name, value, days) {
+    const d = new Date();
+    d.setTime(d.getTime() + (days * 24 * 60 * 60 * 1000));
+    const expires = "expires=" + d.toUTCString();
+    document.cookie = name + "=" + value + ";" + expires + ";path=/";
+}
+
+/**
+ * Retrieves a cookie from browser storage.
+ * @param {string} name 
+ * @returns {string}
+ */
+function getCookie(name) {
+    const nameEQ = name + "=";
+    const ca = document.cookie.split(';');
+    for (let c of ca) {
+        while (c.startsWith(' ')) c = c.substring(1, c.length);
+        if (c.startsWith(nameEQ)) return c.substring(nameEQ.length, c.length);
+    }
+    return null;
 }
 
 /**
@@ -652,10 +678,19 @@ async function populateSearch() {
 }
 
 async function likePost(id, element) {
-    let response = await fetchApi("like/" + id, {
-        "method": "POST"
-    });
-    element.innerText = response;
+
+    if (!getCookie("liked-" + id)) {
+        let response = await fetchApi("like/" + id, {
+            "method": "POST"
+        });
+
+        element.innerText = response;
+
+        setCookie("liked-" + id, "true", 365);
+        console.log(document.cookie);
+    } else {
+        alert("You have already liked this post!");
+    }
 }
 
 // Event Listeners
@@ -937,6 +972,7 @@ window.onpopstate = async function (event) {
 }
 
 // TODO: Fix the split-second delay between the page loading and things populating
+// Note: I'm thinking the way to fix this is to completely change the way the site works, and inject the content HTML into the page on the server side. This is going to be really, really annoying, but it also has other benefits such as making the site work without Javascript.
 window.onload = async function () {
 
     let pathnameArray = window.location.pathname.split("/");

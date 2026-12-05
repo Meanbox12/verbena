@@ -420,7 +420,7 @@ app.get("/api/postcount", async (req, res) => {
 
 app.get("/api/info/:infoid", async (req, res) => {
     try {
-        let info = await dbGet("SELECT content FROM info WHERE id = ?", [req.params.infoid]);
+        let info = await dbGet("SELECT content FROM info WHERE LOWER(id) = LOWER(?)", [req.params.infoid]);
         if (!info) {
             res.status(400).send("Invalid Info ID.");
         } else {
