@@ -18,18 +18,18 @@
 <body>
 
     <div id="header">
-        <a class="link-text" id="header-logo-link" href="/"><img id="header-logo" alt="Blog Logo"></a>
+        <a id="header-logo-link" class="link-text" href="/"><img id="header-logo" alt="Blog Logo"></a>
         <div id="header-text-group">
             <p id="header-title"></p>
             <p id="header-subtitle"></p>
         </div>
         <div id="header-searchbar-group">
-            <label class="normal-text" id="header-searchbar-label" for="header-searchbar">Loading...</label>
+            <label id="header-searchbar-label" for="header-searchbar" class="normal-text">Loading...</label>
             <span>
-                <input class="normal-text text-input" id="header-searchbar" placeholder="Type something...">
-                <button class="normal-text text-button" id="header-searchbar-button">Search</button>
+                <input id="header-searchbar" class="normal-text text-input" placeholder="Type something...">
+                <button id="header-searchbar-button" class="normal-text text-button">Search</button>
             </span>
-            <a class="small-text link-text" id="header-searchbar-advanced">Advanced Search</a>
+            <a id="header-searchbar-advanced" class="small-text link-text">Advanced Search</a>
         </div>
     </div>
 
@@ -65,12 +65,12 @@
                         <button id="post-page-return" class="normal-text text-button">Home</button>
 
                         <span style="display: flex;">
-                            <p class="large-text page-title" id="post-page-title"></p>
-                            <img class="post-icon" alt="No Post Icon" id="post-page-icon" style="display: none;">
+                            <p id="post-page-title" class="large-text page-title"></p>
+                            <img id="post-page-icon" class="post-icon" alt="No Post Icon" style="display: none;">
                         </span>
 
-                        <small class="small-text" id="post-page-created"></small><br>
-                        <small class="small-text" id="post-page-modified"></small>
+                        <small id="post-page-created" class="small-text"></small><br>
+                        <small id="post-page-modified" class="small-text"></small>
 
                         <button id="post-page-like" class="text-button like-button">
                             <img src="/assets/like.svg" alt="Like" title="Like">
@@ -80,24 +80,23 @@
 
                     <div id="post-page-header-right">
                         <p id="post-page-id" class="code-text">Post ID</p>
-                        <button class="small-text text-button" id="post-page-raw">View Raw</button>
-                        <button class="small-text text-button" id="post-page-edit">Edit</button>
-                        <button class="small-text text-button" id="post-page-delete">Delete</button>
+                        <button id="post-page-raw" class="small-text text-button">View Raw</button>
+                        <button id="post-page-edit" class="small-text text-button">Edit</button>
+                        <button id="post-page-delete" class="small-text text-button">Delete</button>
                     </div>
                 </div>
 
                 <hr>
 
-                <p class="post-markdown-container" id="post-page-content"></p>
+                <p id="post-page-content" class="post-markdown-container"></p>
             </div>
 
             <div id="edit-page" class="page" style="display: none;">
 
                 <div id="edit-page-header">
                     <div>
-                        <button class="normal-text text-button" id="edit-page-return">Home</button>
-                        <button class="normal-text text-button" id="edit-page-post-return"
-                            style="display: none;"></button>
+                        <button id="edit-page-return" class="normal-text text-button">Home</button>
+                        <button id="edit-page-post-return" class="normal-text text-button" style="display: none;"></button>
                     </div>
                     <div>
                         <button id="edit-page-inputs-open" class="small-text text-button">Editor</button>
@@ -110,36 +109,35 @@
 
                     <div id="edit-page-inputs">
 
-                        <p class="large-text page-title" id="edit-page-title">Editor</p>
+                        <p id="edit-page-title" class="large-text page-title">Editor</p>
 
                         <hr>
 
-                        <label class="small-text" for="edit-page-id-input">Post ID to Edit</label>
-                        <input class="small-text text-input" id="edit-page-id-input" placeholder="Type something...">
-                        <button class="small-text text-button" id="edit-page-load">Load</button>
+                        <label for="edit-page-id-input" class="small-text">Post ID to Edit</label>
+                        <input id="edit-page-id-input" class="small-text text-input" placeholder="Type something...">
+                        <button id="edit-page-load" class="small-text text-button">Load</button>
 
-                        <label class="normal-text" for="edit-page-title-input">Title</label>
-                        <input class="large-text text-input" id="edit-page-title-input" placeholder="Type something...">
+                        <label for="edit-page-title-input" class="normal-text">Title</label>
+                        <input id="edit-page-title-input" class="large-text text-input" placeholder="Type something...">
 
-                        <label class="normal-text" for="edit-page-content-input">Content</label>
-                        <textarea class="normal-text text-input" id="edit-page-content-input"
-                            placeholder="Type something..."></textarea>
+                        <label for="edit-page-content-input" class="normal-text">Content</label>
+                        <textarea id="edit-page-content-input" class="normal-text text-input" placeholder="Type something..."></textarea>
 
-                        <label class="normal-text" for="edit-page-type-input">Post Type</label>
-                        <select class="normal-text text-button" id="edit-page-type-input">
+                        <label for="edit-page-type-input" class="normal-text">Post Type</label>
+                        <select id="edit-page-type-input" class="normal-text text-button">
                             <option value="1" selected>Normal</option>
                             <option value="2">Unlisted</option>
                             <option value="3">Pinned</option>
                             <option value="4" disabled hidden>Special</option>
                         </select>
 
-                        <button class="large-text text-button" id="edit-page-save">Save</button>
+                        <button id="edit-page-save" class="large-text text-button">Save</button>
 
-                        <p class="code-text" id="edit-page-notice"></p>
+                        <p id="edit-page-notice" class="code-text"></p>
                     </div>
 
                     <div id="edit-page-preview">
-                        <p class="large-text page-title" id="edit-page-preview-title">Preview</p>
+                        <p id="edit-page-preview-title" class="large-text page-title">Preview</p>
                         <hr>
                         <p id="edit-page-preview-container" class="post-markdown-container">Type something...</p>
                     </div>
@@ -149,21 +147,20 @@
                         <hr>
                         <p class="normal-text">You can upload files to the server here. After uploading an image file,
                             copy the displayed code to add the image into your post.</p>
-                        <label id="edit-page-upload-zone" class="normal-text" for="edit-page-upload-input">Drop files
+                        <label id="edit-page-upload-zone" for="edit-page-upload-input" class="normal-text">Drop files
                             here, or
-                            <input class="normal-text" id="edit-page-upload-input" type="file"
-                                accept="image/png, image/jpeg, image/gif, image/svg+xml, image/webp, image/avif, image/x-icon">
+                            <input id="edit-page-upload-input" class="normal-text" type="file" accept="image/png, image/jpeg, image/gif, image/svg+xml, image/webp, image/avif, image/x-icon">
                         </label>
 
                         <label for="edit-page-upload-alt" class="normal-text">Alt Text (Optional)
-                            <input id="edit-page-upload-alt" type="text" class="normal-text text-input">
+                            <input id="edit-page-upload-alt" class="normal-text text-input" type="text">
                         </label>
 
-                        <button class="normal-text text-button" id="edit-page-upload-save">Upload</button>
+                        <button id="edit-page-upload-save" class="normal-text text-button">Upload</button>
                         <div>
-                            <p class="normal-text" id="edit-page-upload-response"></p>
-                            <code class="code-text" id="edit-page-upload-code"></code>
-                            <img alt="Uploaded File" id="edit-page-upload-preview" style="display: none;">
+                            <p id="edit-page-upload-response" class="normal-text"></p>
+                            <code id="edit-page-upload-code" class="code-text"></code>
+                            <img id="edit-page-upload-preview" alt="Uploaded File" style="display: none;">
                         </div>
                     </div>
 
@@ -177,15 +174,14 @@
             </div>
 
             <div id="search-page" class="page" style="display: none;">
-                <button class="normal-text text-button" id="search-page-return">Home</button>
+                <button id="search-page-return" class="normal-text text-button">Home</button>
                 <p class="large-text page-title">Advanced Search</p>
                 <hr>
 
                 <label for="search-page-input" class="normal-text">Query:</label>
-                <textarea class="normal-text text-input" id="search-page-input"
-                    placeholder="Type something..."></textarea>
+                <textarea id="search-page-input" class="normal-text text-input" placeholder="Type something..."></textarea>
                 <br>
-                <button class="small-text text-button" id="search-page-input-clear">Clear</button>
+                <button id="search-page-input-clear" class="small-text text-button">Clear</button>
 
                 <label for="search-page-type-select" class="normal-text">In:</label>
                 <select id="search-page-type-select" class="normal-text text-button">
@@ -194,21 +190,21 @@
                     <option value="3">Titles and Content</option>
                 </select>
 
-                <label class="normal-text" for="search-page-start-select">From:</label>
-                <input class="normal-text text-input" id="search-page-start-select" type="date">
-                <button class="small-text text-button" id="search-page-start-clear">Clear</button>
+                <label for="search-page-start-select" class="normal-text">From:</label>
+                <input id="search-page-start-select" class="normal-text text-input" type="date">
+                <button id="search-page-start-clear" class="small-text text-button">Clear</button>
 
-                <label class="normal-text" for="search-page-end-select">To:</label>
-                <input class="normal-text text-input" id="search-page-end-select" type="date">
-                <button class="small-text text-button" id="search-page-end-clear">Clear</button>
+                <label for="search-page-end-select" class="normal-text">To:</label>
+                <input id="search-page-end-select" class="normal-text text-input" type="date">
+                <button id="search-page-end-clear" class="small-text text-button">Clear</button>
 
-                <button class="large-text text-button" id="search-page-submit">Search</button>
+                <button id="search-page-submit" class="large-text text-button">Search</button>
 
-                <p class="code-text" id="search-page-response"></p>
+                <p id="search-page-response" class="code-text"></p>
             </div>
 
             <div id="404-page" class="page" style="display: none;">
-                <p class="post-markdown-container" id="404-page-content"></p>
+                <p id="404-page-content" class="post-markdown-container"></p>
             </div>
 
             <div id="error-page" class="page" style="display: none;">
