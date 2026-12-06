@@ -483,7 +483,8 @@ app.get("/search", (req, res) => {
     res.type("html").send(indexFile);
 });
 
-app.get("/", (req, res) => {
+app.get("/", async (req, res) => {
+    await updateIndexStyles();
     res.type("html").send(indexFile);
 });
 

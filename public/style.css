@@ -330,6 +330,22 @@ label {
     background-color: var(--button-color);
 }
 
+#settings-page {
+    display: flex;
+    flex-direction: row;
+    justify-content: stretch;
+}
+
+#settings-page-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#settings-page-content {
+    display: block;
+}
+
 /* Default */
 .post-markdown-container {
     font-family: var(--secondary-font);
