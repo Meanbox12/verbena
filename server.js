@@ -7,6 +7,8 @@ const fs = require("node:fs");
 const app = express();
 app.disable("x-powered-by");
 
+const DEBUG = true;
+
 const PORT = 4000;
 const INDEX_FILE_PATH = path.join(__dirname, "public", "index.html");
 const FILE_SIZE_LIMIT = 1000000000;
@@ -47,7 +49,7 @@ async function loadDatabase(fileName) {
 
     await dbRun(postsTableCommand);
     await dbRun(infoTableCommand);
-    
+
     console.log("Databases were successfully loaded.");
 }
 
@@ -483,6 +485,10 @@ app.get("/search", (req, res) => {
     res.type("html").send(indexFile);
 });
 
+app.get("/settings", (req, res) => {
+    res.type("html").send(indexFile);
+});
+
 app.get("/", async (req, res) => {
     await updateIndexStyles();
     res.type("html").send(indexFile);
@@ -511,3 +517,10 @@ async function start() {
 start().catch((err) => {
     console.error(err);
 });
+
+if (DEBUG) {
+    console.log("Debug Mode enabled.");
+    setInterval(async () => {
+        await updateIndexStyles();
+    }, 100);
+}

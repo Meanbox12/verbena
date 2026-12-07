@@ -28,7 +28,8 @@ body {
 }
 
 .text-button,
-.text-input {
+.text-input,
+.text-container {
     padding: 10px;
     border-radius: var(--corner-rounding);
     border: 2px solid var(--border-color);
@@ -47,27 +48,32 @@ body {
     background-color: var(--button-click-color);
 }
 
-.like-button {
+.icon-button {
     display: flex;
     gap: 10px;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     margin-top: 10px;
 }
 
-.like-button>img{
+.icon-button>img{
     margin: 0;
     max-height: var(--secondary-font-size);
     width: var(--secondary-font-size);
     object-fit: contain;
 }
 
-.like-button>div {
+.icon-button>div {
     max-height: var(--secondary-font-size);
 }
 
 .text-input {
     cursor: text;
+}
+
+.bottom-button {
+    display: block;
+    margin-top: 20px;
 }
 
 hr {
@@ -155,6 +161,7 @@ textarea {
     justify-content: flex-start;
     text-align: center;
     padding: 20px;
+    overflow: hidden;
 }
 
 #content {
@@ -237,13 +244,6 @@ textarea {
 #edit-page-inputs label,
 #edit-page-upload label,
 #search-page label {
-    display: block;
-    margin-top: 20px;
-}
-
-#edit-page-save,
-#edit-page-upload-save,
-#search-page-submit {
     display: block;
     margin-top: 20px;
 }
@@ -333,7 +333,8 @@ label {
 #settings-page {
     display: flex;
     flex-direction: row;
-    justify-content: stretch;
+    justify-content: flex-start;
+    gap: 50px;
 }
 
 #settings-page-sidebar {
@@ -342,8 +343,25 @@ label {
     gap: 10px;
 }
 
-#settings-page-content {
-    display: block;
+#settings-page-content > div > div {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+}
+
+#settings-page-customization-colors > label,
+#settings-page-customization-misc > label {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin-top: 5px;
+    margin-bottom: 5px;
+}
+
+#settings-page-customization-misc input {
+    width: 40px;
 }
 
 /* Default */

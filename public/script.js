@@ -74,12 +74,30 @@ const searchPageEndClear = document.getElementById("search-page-end-clear");
 const searchPageSubmit = document.getElementById("search-page-submit");
 const searchPageResponse = document.getElementById("search-page-response");
 
+const settingsPage = document.getElementById("settings-page");
+const settingsPageCustomizationColorsInputs = [
+    document.getElementById("settings-page-customization-colors-background"),
+    document.getElementById("settings-page-customization-colors-header"),
+    document.getElementById("settings-page-customization-colors-sidebar"),
+    document.getElementById("settings-page-customization-colors-border"),
+    document.getElementById("settings-page-customization-colors-button"),
+    document.getElementById("settings-page-customization-colors-button-hover"),
+    document.getElementById("settings-page-customization-colors-button-click")
+];
+const settingsPageCustomizationMiscInputs = [
+    document.getElementById("settings-page-customization-misc-border"),
+    document.getElementById("settings-page-customization-misc-sidebar")
+];
+const settingsPageCustomizationSave = document.getElementById("settings-page-customization-save");
+
 const notFoundPage = document.getElementById("404-page");
 const notFoundPageContent = document.getElementById("404-page-content");
 
 const errorPage = document.getElementById("error-page");
 const errorPageText = document.getElementById("error-page-text");
 const errorPageReturn = document.getElementById("error-page-return");
+
+const styleRoot = document.querySelector(":root");
 
 let postViewId = "";
 let currentPost;
@@ -333,6 +351,19 @@ function populateListPage(posts, search) {
         listPage.appendChild(postElement);
         listPage.appendChild(document.createElement("hr"));
     }
+}
+
+function populateSettingsPage() {
+    let styles = getComputedStyle(styleRoot);
+    settingsPageCustomizationColorsInputs[0].value = styles.getPropertyValue("--background-color");
+    settingsPageCustomizationColorsInputs[1].value = styles.getPropertyValue("--header-color");
+    settingsPageCustomizationColorsInputs[2].value = styles.getPropertyValue("--sidebar-color");
+    settingsPageCustomizationColorsInputs[3].value = styles.getPropertyValue("--border-color");
+    settingsPageCustomizationColorsInputs[4].value = styles.getPropertyValue("--button-color");
+    settingsPageCustomizationColorsInputs[5].value = styles.getPropertyValue("--button-hover-color");
+    settingsPageCustomizationColorsInputs[6].value = styles.getPropertyValue("--button-click-color");
+    settingsPageCustomizationMiscInputs[0].value = styles.getPropertyValue("--corner-rounding").substring(0, 2);
+    settingsPageCustomizationMiscInputs[1].value = styles.getPropertyValue("--sidebar-width").substring(0, 2);
 }
 
 /**
@@ -921,6 +952,45 @@ searchPageSubmit.addEventListener("click", async function () {
 
 });
 
+for (let i of settingsPageCustomizationColorsInputs) {
+    i.addEventListener("input", function () {
+        if (i.id.includes("background")) {
+            styleRoot.style.setProperty("--background-color", i.value);
+        } else if (i.id.includes("header")) {
+            styleRoot.style.setProperty("--header-color", i.value);
+        } else if (i.id.includes("sidebar")) {
+            styleRoot.style.setProperty("--sidebar-color", i.value);
+        } else if (i.id.includes("border")) {
+            styleRoot.style.setProperty("--border-color", i.value);
+        } else if (i.id.includes("button-hover")) {
+            styleRoot.style.setProperty("--button-hover-color", i.value);
+        } else if (i.id.includes("button-click")) {
+            styleRoot.style.setProperty("--button-click-color", i.value);
+        } else if (i.id.includes("button")) {
+            styleRoot.style.setProperty("--button-color", i.value);
+        }
+    });
+}
+
+for (let i of settingsPageCustomizationMiscInputs) {
+    i.addEventListener("input", function () {
+        if (i.id.includes("border")) {
+            if (!Number.isNaN(i.value) && i.value >= 0) {
+                styleRoot.style.setProperty("--corner-rounding", i.value + "px");
+            }
+        } else if (i.id.includes("sidebar")) {
+            if (!Number.isNaN(i.value) && i.value >= 0 && i.value <= 100) {
+                styleRoot.style.setProperty("--sidebar-width", i.value + "vw");
+                styleRoot.style.setProperty("--content-width", (100 - i.value) + "vw");
+            }
+        }
+    });
+}
+
+settingsPageCustomizationSave.addEventListener("click", function () {
+    alert("Your changes were not saved, because that hasn't been implemented yet.");
+});
+
 errorPageReturn.addEventListener("click", handleReturn);
 
 imageViewer.addEventListener("click", function () {
@@ -1011,6 +1081,9 @@ window.onload = async function () {
             showListPage(false, searchPosts, 0, true);
 
             pushHistoryState(`/search?type=${type}&query=${query}${!Number.isNaN(Number.parseFloat(startDate)) ? "&startDate=" + startDate : ""}${!Number.isNaN(Number.parseFloat(endDate)) ? "&endDate=" + endDate : ""}`, 1, { "posts": searchPosts, "search": true });
+        } else if (pathnamePage == "settings") {
+            settingsPage.style.display = "flex";
+            populateSettingsPage();
         } else {
             await show404Page();
         }

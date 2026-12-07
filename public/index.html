@@ -51,7 +51,7 @@
                     <br>
                     <small id="list-page-post-modified" class="small-text"></small>
                     <br>
-                    <button id="list-page-post-like" class="text-button like-button">
+                    <button id="list-page-post-like" class="text-button icon-button">
                         <img src="/assets/like.svg" alt="Like" title="Like">
                         <div id="list-page-post-like-text" class="normal-text"></div>
                     </button>
@@ -72,7 +72,7 @@
                         <small id="post-page-created" class="small-text"></small><br>
                         <small id="post-page-modified" class="small-text"></small>
 
-                        <button id="post-page-like" class="text-button like-button">
+                        <button id="post-page-like" class="text-button icon-button">
                             <img src="/assets/like.svg" alt="Like" title="Like">
                             <div id="post-page-like-text" class="normal-text"></div>
                         </button>
@@ -133,7 +133,7 @@
                             <option value="4" disabled hidden>Special</option>
                         </select>
 
-                        <button id="edit-page-save" class="large-text text-button">Save</button>
+                        <button id="edit-page-save" class="large-text text-button bottom-button">Save</button>
 
                         <p id="edit-page-notice" class="code-text"></p>
                     </div>
@@ -159,7 +159,7 @@
                             <input id="edit-page-upload-alt" class="normal-text text-input" type="text">
                         </label>
 
-                        <button id="edit-page-upload-save" class="normal-text text-button">Upload</button>
+                        <button id="edit-page-upload-save" class="normal-text text-button bottom-button">Upload</button>
                         <div>
                             <p id="edit-page-upload-response" class="normal-text"></p>
                             <code id="edit-page-upload-code" class="code-text"></code>
@@ -202,7 +202,7 @@
                 <input id="search-page-end-select" class="normal-text text-input" type="date">
                 <button id="search-page-end-clear" class="small-text text-button">Clear</button>
 
-                <button id="search-page-submit" class="large-text text-button">Search</button>
+                <button id="search-page-submit" class="large-text text-button bottom-button">Search</button>
 
                 <p id="search-page-response" class="code-text"></p>
             </div>
@@ -212,23 +212,89 @@
                     <button class="normal-text text-button">
                         Return
                     </button>
-                    <button class="normal-text text-button like-button">
+                    <button class="normal-text text-button icon-button">
                         <img src="/assets/blog.svg" alt="Blog">
                         <div>My Blog</div>
                     </button>
-                    <button class="normal-text text-button like-button">
+                    <button class="normal-text text-button icon-button">
                         <img src="/assets/palette.svg" alt="Paint">
-                        <div>Colors</div>
+                        <div>Customization</div>
                     </button>
-                    <button class="normal-text text-button like-button">
+                    <button class="normal-text text-button icon-button">
                         <img src="/assets/font.svg" alt="Font">
                         <div>Fonts</div>
                     </button>
                 </div>
-                <hr>
                 <div id="settings-page-content">
-                    <div id="settings-page-colors">
 
+                    <div id="settings-page-my-blog" style="display: none;">
+
+                    </div>
+
+                    <div id="settings-page-customization" class="large-text">
+                        <p class="large-text page-title">Customization</p>
+                        <hr>
+                        <!-- TODO: Make a new class that has the text-button styles without the hover effects -->
+                        <div>
+                            <div id="settings-page-customization-colors" class="text-container">
+
+                                <p>Colors</p>
+
+                                <label for="settings-page-customization-colors-background" class="normal-text">
+                                    <span>Background Color</span>
+                                    <input id="settings-page-customization-colors-background" class="text-button"
+                                        type="color" style="padding: 0; border-radius: 0;">
+                                </label>
+                                <label for="settings-page-customization-colors-header" class="normal-text">
+                                    <span>Header Color</span>
+                                    <input id="settings-page-customization-colors-header" class="text-button"
+                                        type="color" style="padding: 0; border-radius: 0;">
+                                </label>
+                                <label for="settings-page-customization-colors-sidebar" class="normal-text">
+                                    <span>Sidebar Color</span>
+                                    <input id="settings-page-customization-colors-sidebar" class="text-button"
+                                        type="color" style="padding: 0; border-radius: 0;">
+                                </label>
+                                <label for="settings-page-customization-colors-border" class="normal-text">
+                                    <span>Border Color</span>
+                                    <input id="settings-page-customization-colors-border" class="text-button"
+                                        type="color" style="padding: 0; border-radius: 0;">
+                                </label>
+                                <label for="settings-page-customization-colors-button" class="normal-text">
+                                    <span>Button and Container Color</span>
+                                    <input id="settings-page-customization-colors-button" class="text-button"
+                                        type="color" style="padding: 0; border-radius: 0;">
+                                </label>
+                                <label for="settings-page-customization-colors-button-hover" class="normal-text">
+                                    <span>Button Hover Color</span>
+                                    <input id="settings-page-customization-colors-button-hover" class="text-button"
+                                        type="color" style="padding: 0; border-radius: 0;">
+                                </label>
+                                <label for="settings-page-customization-colors-button-click" class="normal-text">
+                                    <span>Button Click Color</span>
+                                    <input id="settings-page-customization-colors-button-click" class="text-button"
+                                        type="color" style="padding: 0; border-radius: 0;">
+                                </label>
+                            </div>
+
+                            <div id="settings-page-customization-misc" class="text-container">
+
+                                <p>Misc</p>
+
+                                <label for="settings-page-customization-misc-border" class="normal-text">
+                                    <span>Corner Rounding</span>
+                                    <input id="settings-page-customization-misc-border" class="normal-text text-input" type="number">
+                                    <span>pixels</span>
+                                </label>
+                                <label for="settings-page-customization-misc-sidebar" class="normal-text">
+                                    <span>Sidebar Width</span>
+                                    <input id="settings-page-customization-misc-sidebar" class="normal-text text-input" type="number">
+                                    <span>%</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button id="settings-page-customization-save" class="large-text text-button bottom-button">Save</button>
                     </div>
 
                     <div id="settings-page-fonts" style="display: none;">
