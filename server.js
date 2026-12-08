@@ -205,7 +205,7 @@ async function createPost(type, title, content) {
     let time = Date.now();
     let id = await generatePostId();
 
-    let postJSON = await dbGet("INSERT INTO posts (id, type, title, content, created_at, modified_at, likes) VALUES (?, ?, ?, ?, ?, ?) RETURNING *", [id, type, title, content, time, time, 0]);
+    let postJSON = await dbGet("INSERT INTO posts (id, type, title, content, created_at, modified_at, likes) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *", [id, type, title, content, time, time, 0]);
 
     console.log("Created a new post with ID " + postJSON.id);
 
