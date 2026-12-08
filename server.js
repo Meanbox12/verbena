@@ -54,6 +54,33 @@ async function loadDatabase(fileName) {
 }
 
 /**
+ * Runs Verbena's first-time setup.
+ */
+async function runInitialSetup() {
+    await dbRun(`INSERT OR IGNORE INTO info (id, value) VALUES 
+        ('title', 'My Blog'),
+        ('subtitle', 'Welcome to your new blog!'),
+        ('logo', '/assets/verbena.jpg'),
+        ('background-color', '#ffffff'),
+        ('header-color', '#ffffff'),
+        ('sidebar-color', '#ffffff'),
+        ('border-color', '#000000'),
+        ('container-color', '#ffffff'),
+        ('button-hover-color', '#c2c2c2'),
+        ('button-click-color', '#999999'),
+        ('corner-rounding', '10px'),
+        ('sidebar-width', '15vw'),
+        ('content-width', '85vw')
+        `);
+
+    await dbRun("INSERT INTO posts (id, type, title, content, created_at, modified_at, likes) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *", [await generatePostId(), 1, "Welcome to Verbena!", "This is your brand-new, shiny blog. If you want to learn how to use Verbena, check out [the documentation](https://example.com).", Date.now(), Date.now(), 0]);
+
+    await dbRun("INSERT INTO INFO (id, value) VALUES ('setup', '1')");
+
+    console.log("Finished running initial setup.");
+}
+
+/**
  * Gets the current post count.
  * @returns {Promise<number>} 
  */
@@ -436,7 +463,7 @@ app.get("/api/postcount", async (req, res) => {
 
 app.get("/api/info/:infoid", async (req, res) => {
     try {
-        let info = await dbGet("SELECT content FROM info WHERE LOWER(id) = LOWER(?)", [req.params.infoid]);
+        let info = await dbGet("SELECT value FROM info WHERE LOWER(id) = LOWER(?)", [req.params.infoid]);
         if (!info) {
             res.status(400).send("Invalid Info ID.");
         } else {
@@ -521,6 +548,15 @@ app.all('/{*splat}', (req, res) => {
 
 async function start() {
     await loadDatabase("verbena.db");
+    try {
+        if (!(await dbGet("SELECT value FROM info WHERE id = 'setup'"))) {
+            console.log("Running first-time database setup.");
+            await runInitialSetup();
+        }
+    } catch (err) {
+        console.error(err.message);
+    }
+
     await injectIndexStyles();
 
     app.listen(PORT, function () {
