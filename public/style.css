@@ -33,7 +33,7 @@ body {
     padding: 10px;
     border-radius: var(--corner-rounding);
     border: 2px solid var(--border-color);
-    background-color: var(--button-color);
+    background-color: var(--container-color);
 }
 
 .text-button {
@@ -253,7 +253,7 @@ textarea {
     padding: 20px;
     border: 2px solid var(--border-color);
     border-radius: var(--corner-rounding);
-    background-color: var(--button-color);
+    background-color: var(--container-color);
 }
 
 #edit-page-upload-input::file-selector-button {
@@ -261,7 +261,7 @@ textarea {
     font-weight: var(--secondary-font-weight);
     color: var(--secondary-font-color);
     font-size: var(--secondary-font-size);
-    background-color: var(--button-color);
+    background-color: var(--container-color);
     border: 2px solid var(--border-color);
     cursor: pointer;
     border-radius: var(--corner-rounding);
@@ -327,7 +327,7 @@ label {
 
 #search-page-type-select:active,
 #edit-page-type-input:active {
-    background-color: var(--button-color);
+    background-color: var(--container-color);
 }
 
 #settings-page {
@@ -361,7 +361,7 @@ label {
 }
 
 #settings-page-customization-misc input {
-    width: 40px;
+    width: 50px;
 }
 
 /* Default */

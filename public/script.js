@@ -80,7 +80,7 @@ const settingsPageCustomizationColorsInputs = [
     document.getElementById("settings-page-customization-colors-header"),
     document.getElementById("settings-page-customization-colors-sidebar"),
     document.getElementById("settings-page-customization-colors-border"),
-    document.getElementById("settings-page-customization-colors-button"),
+    document.getElementById("settings-page-customization-colors-container"),
     document.getElementById("settings-page-customization-colors-button-hover"),
     document.getElementById("settings-page-customization-colors-button-click")
 ];
@@ -359,7 +359,7 @@ function populateSettingsPage() {
     settingsPageCustomizationColorsInputs[1].value = styles.getPropertyValue("--header-color");
     settingsPageCustomizationColorsInputs[2].value = styles.getPropertyValue("--sidebar-color");
     settingsPageCustomizationColorsInputs[3].value = styles.getPropertyValue("--border-color");
-    settingsPageCustomizationColorsInputs[4].value = styles.getPropertyValue("--button-color");
+    settingsPageCustomizationColorsInputs[4].value = styles.getPropertyValue("--container-color");
     settingsPageCustomizationColorsInputs[5].value = styles.getPropertyValue("--button-hover-color");
     settingsPageCustomizationColorsInputs[6].value = styles.getPropertyValue("--button-click-color");
     settingsPageCustomizationMiscInputs[0].value = styles.getPropertyValue("--corner-rounding").substring(0, 2);
@@ -718,7 +718,6 @@ async function likePost(id, element) {
         element.innerText = response;
 
         setCookie("liked-" + id, "true", 365);
-        console.log(document.cookie);
     } else {
         alert("You have already liked this post!");
     }
@@ -967,28 +966,58 @@ for (let i of settingsPageCustomizationColorsInputs) {
         } else if (i.id.includes("button-click")) {
             styleRoot.style.setProperty("--button-click-color", i.value);
         } else if (i.id.includes("button")) {
-            styleRoot.style.setProperty("--button-color", i.value);
+            styleRoot.style.setProperty("--container-color", i.value);
         }
     });
 }
 
 for (let i of settingsPageCustomizationMiscInputs) {
     i.addEventListener("input", function () {
+
+        let v = Number.parseInt(i.value);
+
         if (i.id.includes("border")) {
-            if (!Number.isNaN(i.value) && i.value >= 0) {
-                styleRoot.style.setProperty("--corner-rounding", i.value + "px");
+            if (!Number.isNaN(v) && v >= 0) {
+                styleRoot.style.setProperty("--corner-rounding", v + "px");
             }
         } else if (i.id.includes("sidebar")) {
-            if (!Number.isNaN(i.value) && i.value >= 0 && i.value <= 100) {
-                styleRoot.style.setProperty("--sidebar-width", i.value + "vw");
-                styleRoot.style.setProperty("--content-width", (100 - i.value) + "vw");
+            if (!Number.isNaN(v) && v >= 0 && v <= 100) {
+                styleRoot.style.setProperty("--sidebar-width", v + "vw");
+                styleRoot.style.setProperty("--content-width", (100 - v) + "vw");
             }
         }
     });
 }
 
-settingsPageCustomizationSave.addEventListener("click", function () {
-    alert("Your changes were not saved, because that hasn't been implemented yet.");
+settingsPageCustomizationSave.addEventListener("click", async function () {
+    try {
+
+        let styles = getComputedStyle(styleRoot);
+
+        let response = await fetchApi("updatestyles", {
+            method: "PUT",
+            headers: {
+                "Content-type": "application/json"
+            },
+            body: JSON.stringify({
+                "background-color": styles.getPropertyValue("--background-color"),
+                "sidebar-color": styles.getPropertyValue("--sidebar-color"),
+                "header-color": styles.getPropertyValue("--header-color"),
+                "border-color": styles.getPropertyValue("--border-color"),
+                "container-color": styles.getPropertyValue("--container-color"),
+                "button-hover-color": styles.getPropertyValue("--button-hover-color"),
+                "button-click-color": styles.getPropertyValue("--button-click-color"),
+                "corner-rounding": styles.getPropertyValue("--corner-rounding"),
+                "sidebar-width": styles.getPropertyValue("--sidebar-width"),
+                "content-width": styles.getPropertyValue("--content-width")
+            })
+        });
+
+        alert("Saved changes.");
+        window.location.reload();
+    } catch (err) {
+        alert("An error occurred: " + err.message);
+    }
 });
 
 errorPageReturn.addEventListener("click", handleReturn);

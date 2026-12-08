@@ -237,9 +237,9 @@ async function hash(input) {
 }
 
 /**
- * Updates the indexFile with new style variables.
+ * Injects new style variables into the indexFile.
  */
-async function updateIndexStyles() {
+async function injectIndexStyles() {
     let infoTable = await dbAll("SELECT * from info ORDER BY rowid ASC");
 
     indexFile = fs.readFileSync(INDEX_FILE_PATH, "utf-8").replace("<!-- Style Variables -->", `
@@ -249,7 +249,7 @@ async function updateIndexStyles() {
                 --header-color: ${infoTable[4].value};
                 --sidebar-color: ${infoTable[5].value};
                 --border-color: ${infoTable[6].value};
-                --button-color: ${infoTable[7].value};
+                --container-color: ${infoTable[7].value};
                 --button-hover-color: ${infoTable[8].value};
                 --button-click-color: ${infoTable[9].value};
                 --corner-rounding: ${infoTable[10].value};
@@ -315,6 +315,20 @@ app.delete("/api/delete/:postid", async (req, res) => {
         res.status(500).send(err.message);
         console.error(err);
     }
+});
+
+app.put("/api/updatestyles", async (req, res) => {
+    try {
+        let queryParams = req.body;
+        for (let i in queryParams) {
+            let newRow = await dbGet("UPDATE info SET value = ? WHERE id = ? RETURNING *", [queryParams[i], i]);
+        }
+        res.sendStatus(200);
+    } catch (err) {
+        res.status(500).send(err.message);
+        console.error(err);
+    }
+
 });
 
 app.get("/api/post/:postid", async (req, res) => {
@@ -490,7 +504,7 @@ app.get("/settings", (req, res) => {
 });
 
 app.get("/", async (req, res) => {
-    await updateIndexStyles();
+    await injectIndexStyles();
     res.type("html").send(indexFile);
 });
 
@@ -507,7 +521,7 @@ app.all('/{*splat}', (req, res) => {
 
 async function start() {
     await loadDatabase("verbena.db");
-    await updateIndexStyles();
+    await injectIndexStyles();
 
     app.listen(PORT, function () {
         console.log(`Server is online at 127.0.0.1:${PORT}`);
@@ -521,6 +535,6 @@ start().catch((err) => {
 if (DEBUG) {
     console.log("Debug Mode enabled.");
     setInterval(async () => {
-        await updateIndexStyles();
+        await injectIndexStyles();
     }, 100);
 }
