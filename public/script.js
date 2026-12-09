@@ -75,6 +75,13 @@ const searchPageSubmit = document.getElementById("search-page-submit");
 const searchPageResponse = document.getElementById("search-page-response");
 
 const settingsPage = document.getElementById("settings-page");
+
+const settingsPageSidebarMyBlog = document.getElementById("settings-page-sidebar-my-blog");
+const settingsPageSidebarCustomization = document.getElementById("settings-page-sidebar-customization");
+
+const settingsPageMyBlog = document.getElementById("settings-page-my-blog");
+
+const settingsPageCustomization = document.getElementById("settings-page-customization");
 const settingsPageCustomizationColorsInputs = [
     document.getElementById("settings-page-customization-colors-background"),
     document.getElementById("settings-page-customization-colors-header"),
@@ -606,6 +613,20 @@ function toggleEditPageModal(modal) {
     }
 }
 
+function setSettingsPageModal(modal) {
+    settingsPageMyBlog.style.display = "none";
+    settingsPageCustomization.style.display = "none";
+
+    switch (modal) {
+        case 1:
+            settingsPageMyBlog.style.display = "block";
+            break;
+        case 2:
+            settingsPageCustomization.style.display = "block";
+            break;
+    }
+}
+
 /**
  * Creates a new post on the server.
  * @param {number} type 
@@ -949,6 +970,14 @@ searchPageSubmit.addEventListener("click", async function () {
         searchPage.innerText = "Error: " + err;
     }
 
+});
+
+settingsPageSidebarMyBlog.addEventListener("click", function () {
+    setSettingsPageModal(1);
+});
+
+settingsPageSidebarCustomization.addEventListener("click", function () {
+    setSettingsPageModal(2);
 });
 
 for (let i of settingsPageCustomizationColorsInputs) {
