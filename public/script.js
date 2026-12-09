@@ -961,12 +961,12 @@ for (let i of settingsPageCustomizationColorsInputs) {
             styleRoot.style.setProperty("--sidebar-color", i.value);
         } else if (i.id.includes("border")) {
             styleRoot.style.setProperty("--border-color", i.value);
+        } else if (i.id.includes("container")) {
+            styleRoot.style.setProperty("--container-color", i.value);
         } else if (i.id.includes("button-hover")) {
             styleRoot.style.setProperty("--button-hover-color", i.value);
         } else if (i.id.includes("button-click")) {
             styleRoot.style.setProperty("--button-click-color", i.value);
-        } else if (i.id.includes("button")) {
-            styleRoot.style.setProperty("--container-color", i.value);
         }
     });
 }

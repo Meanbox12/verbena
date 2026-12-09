@@ -70,10 +70,34 @@ async function runInitialSetup() {
         ('button-click-color', '#999999'),
         ('corner-rounding', '10px'),
         ('sidebar-width', '15vw'),
-        ('content-width', '85vw')
+        ('content-width', '85vw'),
+        ('primary-font', 'sans-serif'),
+        ('primary-font-weight', '0'),
+        ('primary-font-size', '35px'),
+        ('primary-font-color', '#000000'),
+        ('secondary-font', 'sans-serif'),
+        ('secondary-font-weight', '0'),
+        ('secondary-font-size', '20px'),
+        ('secondary-font-color', '#000000'),
+        ('tertiary-font', 'sans-serif'),
+        ('tertiary-font-weight', '0'),
+        ('tertiary-font-size', '14px'),
+        ('tertiary-font-color', '#000000'),
+        ('code-font', 'monospace'),
+        ('code-font-weight', '0'),
+        ('code-font-size', '18px'),
+        ('code-font-color', '#000000')
         `);
 
-    await dbRun("INSERT INTO posts (id, type, title, content, created_at, modified_at, likes) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *", [await generatePostId(), 1, "Welcome to Verbena!", "This is your brand-new, shiny blog. If you want to learn how to use Verbena, check out [the documentation](https://example.com).", Date.now(), Date.now(), 0]);
+    await dbRun(`INSERT INTO posts (id, type, title, content, created_at, modified_at, likes) VALUES 
+        (?, ?, ?, ?, ?, ?, ?), 
+        (?, ?, ?, ?, ?, ?, ?),
+        (?, ?, ?, ?, ?, ?, ?)
+        `, [
+        "sidebar", 4, "Sidebar", "<a href='/edit'>Click here to go to the Edit page</a>", Date.now(), Date.now(), 0,
+        "404", 4, "404", "# Page Not Found\n---\n[Home](/)", Date.now(), Date.now(), 0,
+        "welcome", 1, "Welcome to Verbena!", "This is your brand-new, shiny blog. If you want to learn how to use Verbena, check out [the documentation](https://example.com).", Date.now(), Date.now(), 0
+    ]);
 
     await dbRun("INSERT INTO INFO (id, value) VALUES ('setup', '1')");
 
@@ -348,7 +372,9 @@ app.put("/api/updatestyles", async (req, res) => {
     try {
         let queryParams = req.body;
         for (let i in queryParams) {
-            let newRow = await dbGet("UPDATE info SET value = ? WHERE id = ? RETURNING *", [queryParams[i], i]);
+            let response = await dbGet("UPDATE info SET value = ? WHERE id = ? RETURNING *", [queryParams[i], i]);
+
+            console.log(response);
         }
         res.sendStatus(200);
     } catch (err) {
