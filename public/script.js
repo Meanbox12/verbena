@@ -202,6 +202,7 @@ function hideAllPages() {
     editPage.style.display = "none";
     notFoundPage.style.display = "none";
     searchPage.style.display = "none";
+    settingsPage.style.display = "none";
     errorPage.style.display = "none";
 }
 

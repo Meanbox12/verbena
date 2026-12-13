@@ -350,7 +350,7 @@ label {
 }
 
 #settings-page-customization-colors > label,
-#settings-page-customization-misc > label {
+#settings-page .text-container > label {
     display: flex;
     flex-direction: row;
     justify-content: flex-end;
