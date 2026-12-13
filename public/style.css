@@ -248,7 +248,7 @@ textarea {
     margin-top: 20px;
 }
 
-#edit-page-upload-zone {
+.upload-zone {
     cursor: pointer;
     padding: 20px;
     border: 2px solid var(--border-color);
@@ -256,7 +256,7 @@ textarea {
     background-color: var(--container-color);
 }
 
-#edit-page-upload-input::file-selector-button {
+.upload-input::file-selector-button {
     font-family: var(--secondary-font);
     font-weight: var(--secondary-font-weight);
     color: var(--secondary-font-color);
@@ -268,11 +268,11 @@ textarea {
     padding: 10px;
 }
 
-#edit-page-upload-input::file-selector-button:hover {
+.upload-input::file-selector-button:hover {
     background-color: var(--button-hover-color);
 }
 
-#edit-page-upload-input::file-selector-button:active {
+.upload-input::file-selector-button:active {
     background-color: var(--button-click-color);
 }
 
@@ -349,6 +349,12 @@ label {
     gap: 10px;
 }
 
+#settings-page-my-blog > .text-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
 #settings-page-customization-colors > label,
 #settings-page .text-container > label {
     display: flex;
@@ -406,7 +412,8 @@ label {
     font-size: var(--primary-font-size);
 }
 
-.post-markdown-container img {
+.post-markdown-container img,
+.rounded-image {
     border-radius: var(--corner-rounding);
     max-width: 50%;
     max-height: 100vh;

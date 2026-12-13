@@ -149,9 +149,10 @@
                         <hr>
                         <p class="normal-text">You can upload files to the server here. After uploading an image file,
                             copy the displayed code to add the image into your post.</p>
-                        <label id="edit-page-upload-zone" for="edit-page-upload-input" class="normal-text">Drop files
+                        <label id="edit-page-upload-zone" for="edit-page-upload-input"
+                            class="normal-text upload-zone">Drop files
                             here, or
-                            <input id="edit-page-upload-input" class="normal-text" type="file"
+                            <input id="edit-page-upload-input" class="normal-text upload-input" type="file"
                                 accept="image/png, image/jpeg, image/gif, image/svg+xml, image/webp, image/avif, image/x-icon">
                         </label>
 
@@ -227,35 +228,58 @@
                 </div>
                 <div id="settings-page-content">
 
-                    <div id="settings-page-my-blog" style="display: none;">
+                    <div id="settings-page-my-blog">
                         <p class="large-text page-title">My Blog</p>
                         <hr>
-                        <div>
-                            <div id="settings-page-my-blog-stats" class="text-container">
-                                <p class="large-text">Stats</p>
-                                <p class="normal-text">Created on 99/99/9999</p>
-                                <p class="normal-text">Total Posts: 999</p>
-                                <p class="normal-text">Total Likes: 999</p>
+                        <div class="text-container">
+                            <div id="settings-page-my-blog-info" style="text-align: center;">
+                                <img id="settings-page-my-blog-logo" class="rounded-image" alt="Blog Icon"
+                                    src="assets/verbena.jpg" style="max-height: 30vh;">
+                                <p class="large-text">Blog Title</p>
+                                <p class="normal-text">Blog Subtitle</p>
+                                <p class="small-text">Created 99/99/9999</p>
+                                <p class="small-text">Total Posts: 999</p>
+                                <p class="small-text">Total Likes: 999</p>
                             </div>
-                            <div id="settings-page-my-blog-info" class="text-container">
-                                <p class="large-text">Edit Information</p>
-                                <label for="settings-page-my-blog-info-title" class="normal-text">
-                                    <span>Title</span>
-                                    <input id="settings-page-my-blog-info-title" class="normal-text text-input">
+
+                            <div id="settings-page-my-blog-edit" style="text-align: center; display: none;">
+                                <label for="settings-page-my-blog-title" class="normal-text">
+                                    <p style="margin-bottom: 0;">Title</p>
+                                    <input id="settings-page-my-blog-title" class="text-input">
                                 </label>
-                                <label for="settings-page-my-blog-info-subtitle" class="normal-text">
-                                    <span>Subtitle</span>
-                                    <input id="settings-page-my-blog-info-subtitle" class="normal-text text-input">
+                                <label for="settings-page-my-blog-subtitle" class="normal-text">
+                                    <p style="margin-bottom: 0;">Subtitle</p>
+                                    <input id="settings-page-my-blog-subtitle" class="text-input">
                                 </label>
-                                <button class="normal-text text-button">Save</button>
+                                <div>
+                                    <p class="normal-text" style="margin-bottom: 0;">Logo Image</p>
+                                    <label for="settings-page-my-blog-image" class="normal-text upload-zone">Drop files
+                                        here, or
+                                        <input id="settings-page-my-blog-image" class="normal-text upload-input"
+                                            type="file"
+                                            accept="image/png, image/jpeg, image/gif, image/svg+xml, image/webp, image/avif, image/x-icon">
+                                </div>
+                                </label>
+                                <div>
+                                    <p class="normal-text" style="margin-bottom: 0;">Page Icon</p>
+                                    <label for="settings-page-my-blog-icon" class="normal-text upload-zone">Drop files
+                                        here, or
+                                        <input id="settings-page-my-blog-icon" class="normal-text upload-input"
+                                            type="file"
+                                            accept="image/png, image/jpeg, image/gif, image/svg+xml, image/webp, image/avif, image/x-icon">
+                                    </label>
+                                </div>
+                                <button id="settings-page-my-blog-save" class="normal-text text-button" style="margin-top: 10px;">Save</button>
                             </div>
+
+                            <button id="settings-page-my-blog-button" class="normal-text text-button">Edit
+                                Information</button>
                         </div>
                     </div>
 
-                    <div id="settings-page-customization" class="large-text">
+                    <div id="settings-page-customization" class="large-text" style="display: none;">
                         <p class="large-text page-title">Customization</p>
                         <hr>
-                        <!-- TODO: Make a new class that has the text-button styles without the hover effects -->
                         <div>
                             <div id="settings-page-customization-colors" class="text-container">
 

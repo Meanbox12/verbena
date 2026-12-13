@@ -80,6 +80,9 @@ const settingsPageSidebarMyBlog = document.getElementById("settings-page-sidebar
 const settingsPageSidebarCustomization = document.getElementById("settings-page-sidebar-customization");
 
 const settingsPageMyBlog = document.getElementById("settings-page-my-blog");
+const settingsPageMyBlogInfo = document.getElementById("settings-page-my-blog-info");
+const settingsPageMyBlogEdit = document.getElementById("settings-page-my-blog-edit");
+const settingsPageMyBlogButton = document.getElementById("settings-page-my-blog-button");
 
 const settingsPageCustomization = document.getElementById("settings-page-customization");
 const settingsPageCustomizationColorsInputs = [
@@ -981,6 +984,18 @@ settingsPageSidebarCustomization.addEventListener("click", function () {
     setSettingsPageModal(2);
 });
 
+settingsPageMyBlogButton.addEventListener("click", function() {
+    if (settingsPageMyBlogEdit.style.display == "block") {
+        settingsPageMyBlogEdit.style.display = "none";
+        settingsPageMyBlogInfo.style.display = "block";
+        settingsPageMyBlogButton.innerText = "Edit Information"
+    } else {
+        settingsPageMyBlogEdit.style.display = "block";
+        settingsPageMyBlogInfo.style.display = "none";
+        settingsPageMyBlogButton.innerText = "Cancel"
+    }
+});
+
 for (let i of settingsPageCustomizationColorsInputs) {
     i.addEventListener("input", function () {
         if (i.id.includes("background")) {
@@ -1024,7 +1039,7 @@ settingsPageCustomizationSave.addEventListener("click", async function () {
 
         let styles = getComputedStyle(styleRoot);
 
-        let response = await fetchApi("updatestyles", {
+        await fetchApi("updatestyles", {
             method: "PUT",
             headers: {
                 "Content-type": "application/json"
