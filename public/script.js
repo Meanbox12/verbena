@@ -576,7 +576,7 @@ async function getPost(id) {
  * Fetches an info key from the server.
  * @param {string} id 
  * @param {boolean} refetch 
- * @returns {string}
+ * @returns {Promise<string>}
  */
 async function getInfo(id, refetch) {
     if (refetch || !cachedInfo) {
@@ -1042,6 +1042,23 @@ settingsPageMyBlogSave.addEventListener("click", async function () {
                 },
                 body: JSON.stringify({
                     "logo": path
+                })
+            });
+        }
+
+        if (settingsPageMyBlogEditIcon.files[0]) {
+            let formData = new FormData();
+            formData.append("file", settingsPageMyBlogEditIcon.files[0]);
+
+            let path = await uploadFile(formData);
+
+            await fetchApi("updateinfo", {
+                method: "PUT",
+                headers: {
+                    "Content-type": "application/json"
+                },
+                body: JSON.stringify({
+                    "icon": path
                 })
             });
         }

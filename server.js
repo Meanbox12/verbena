@@ -86,7 +86,8 @@ async function runInitialSetup() {
         ('code-font', 'monospace'),
         ('code-font-weight', '0'),
         ('code-font-size', '18px'),
-        ('code-font-color', '#000000')
+        ('code-font-color', '#000000'),
+        ('icon', '/assets/glass.ico')
         `);
 
     await dbRun(`INSERT INTO posts (id, type, title, content, created_at, modified_at, likes) VALUES 
@@ -294,6 +295,7 @@ async function injectIndexStyles() {
     let infoTable = await dbAll("SELECT * from info ORDER BY rowid ASC");
 
     indexFile = fs.readFileSync(INDEX_FILE_PATH, "utf-8").replace("<!-- Style Variables -->", `
+        <link rel="icon" type="image/x-icon" href="${infoTable.find(item => item.id == "icon").value}">
         <style>
             :root {
                 --background-color: ${infoTable[3].value};
