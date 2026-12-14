@@ -81,7 +81,17 @@ const settingsPageSidebarCustomization = document.getElementById("settings-page-
 
 const settingsPageMyBlog = document.getElementById("settings-page-my-blog");
 const settingsPageMyBlogInfo = document.getElementById("settings-page-my-blog-info");
+const settingsPageMyBlogInfoLogo = document.getElementById("settings-page-my-blog-info-logo");
+const settingsPageMyBlogInfoTitle = document.getElementById("settings-page-my-blog-info-title");
+const settingsPageMyBlogInfoSubtitle = document.getElementById("settings-page-my-blog-info-subtitle");
+
 const settingsPageMyBlogEdit = document.getElementById("settings-page-my-blog-edit");
+const settingsPageMyBlogEditTitle = document.getElementById("settings-page-my-blog-edit-title");
+const settingsPageMyBlogEditSubtitle = document.getElementById("settings-page-my-blog-edit-subtitle");
+const settingsPageMyBlogEditLogo = document.getElementById("settings-page-my-blog-edit-logo");
+const settingsPageMyBlogEditIcon = document.getElementById("settings-page-my-blog-edit-icon");
+const settingsPageMyBlogSave = document.getElementById("settings-page-my-blog-save");
+
 const settingsPageMyBlogButton = document.getElementById("settings-page-my-blog-button");
 
 const settingsPageCustomization = document.getElementById("settings-page-customization");
@@ -364,7 +374,22 @@ function populateListPage(posts, search) {
     }
 }
 
-function populateSettingsPage() {
+/**
+ * Populates the Settings page.
+ */
+async function populateSettingsPage() {
+
+    settingsPageMyBlogInfoTitle.innerText = await getInfo("title");
+    settingsPageMyBlogInfoSubtitle.innerText = await getInfo("subtitle");
+    settingsPageMyBlogInfoLogo.src = await getInfo("logo");
+    settingsPageMyBlogInfoLogo.alt = await getInfo("title") + " Logo";
+    settingsPageMyBlogInfoLogo.title = await getInfo("title") + " Logo";
+
+    settingsPageMyBlogEditTitle.value = await getInfo("title");
+    settingsPageMyBlogEditSubtitle.value = await getInfo("subtitle");
+    // settingsPageMyBlogEditLogo.value = await getInfo("logo");
+    // settingsPageMyBlogEditIcon.setAttribute("placeholder", await getInfo("icon"));   
+
     let styles = getComputedStyle(styleRoot);
     settingsPageCustomizationColorsInputs[0].value = styles.getPropertyValue("--background-color");
     settingsPageCustomizationColorsInputs[1].value = styles.getPropertyValue("--header-color");
@@ -547,6 +572,12 @@ async function getPost(id) {
     return await fetchApi(`post/${id}`);
 }
 
+/**
+ * Fetches an info key from the server.
+ * @param {string} id 
+ * @param {boolean} refetch 
+ * @returns {string}
+ */
 async function getInfo(id, refetch) {
     if (refetch || !cachedInfo) {
         cachedInfo = await fetchApi("info");
@@ -984,7 +1015,44 @@ settingsPageSidebarCustomization.addEventListener("click", function () {
     setSettingsPageModal(2);
 });
 
-settingsPageMyBlogButton.addEventListener("click", function() {
+settingsPageMyBlogSave.addEventListener("click", async function () {
+
+    try {
+        await fetchApi("updateinfo", {
+            method: "PUT",
+            headers: {
+                "Content-type": "application/json"
+            },
+            body: JSON.stringify({
+                "title": settingsPageMyBlogEditTitle.value,
+                "subtitle": settingsPageMyBlogEditSubtitle.value
+            })
+        });
+
+        if (settingsPageMyBlogEditLogo.files[0]) {
+            let formData = new FormData();
+            formData.append("file", settingsPageMyBlogEditLogo.files[0]);
+
+            let path = await uploadFile(formData);
+
+            await fetchApi("updateinfo", {
+                method: "PUT",
+                headers: {
+                    "Content-type": "application/json"
+                },
+                body: JSON.stringify({
+                    "logo": path
+                })
+            });
+        }
+
+        window.location.reload();
+    } catch (err) {
+        alert(err.message);
+    }
+});
+
+settingsPageMyBlogButton.addEventListener("click", function () {
     if (settingsPageMyBlogEdit.style.display == "block") {
         settingsPageMyBlogEdit.style.display = "none";
         settingsPageMyBlogInfo.style.display = "block";
@@ -1039,7 +1107,7 @@ settingsPageCustomizationSave.addEventListener("click", async function () {
 
         let styles = getComputedStyle(styleRoot);
 
-        await fetchApi("updatestyles", {
+        await fetchApi("updateinfo", {
             method: "PUT",
             headers: {
                 "Content-type": "application/json"
@@ -1157,7 +1225,7 @@ window.onload = async function () {
             pushHistoryState(`/search?type=${type}&query=${query}${!Number.isNaN(Number.parseFloat(startDate)) ? "&startDate=" + startDate : ""}${!Number.isNaN(Number.parseFloat(endDate)) ? "&endDate=" + endDate : ""}`, 1, { "posts": searchPosts, "search": true });
         } else if (pathnamePage == "settings") {
             settingsPage.style.display = "flex";
-            populateSettingsPage();
+            await populateSettingsPage();
         } else {
             await show404Page();
         }

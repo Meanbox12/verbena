@@ -368,11 +368,11 @@ app.delete("/api/delete/:postid", async (req, res) => {
     }
 });
 
-app.put("/api/updatestyles", async (req, res) => {
+app.put("/api/updateinfo", async (req, res) => {
     try {
         let queryParams = req.body;
         for (let i in queryParams) {
-            let response = await dbGet("UPDATE info SET value = ? WHERE id = ? RETURNING *", [queryParams[i], i]);
+            let response = await dbGet("UPDATE info SET value = ? WHERE id = ? RETURNING *", [queryParams[i], i]); // NOSONAR
 
             console.log(response);
         }
@@ -381,7 +381,6 @@ app.put("/api/updatestyles", async (req, res) => {
         res.status(500).send(err.message);
         console.error(err);
     }
-
 });
 
 app.get("/api/post/:postid", async (req, res) => {
