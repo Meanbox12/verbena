@@ -495,6 +495,9 @@ function showSearchPage(history) {
     }
 }
 
+/**
+ * Shows the 404 page.
+ */
 async function show404Page() {
     hideAllPages();
     let notFoundPost = await getPost("404");
@@ -764,6 +767,11 @@ async function populateSearch() {
     }
 }
 
+/**
+ * Likes a post and updates the number on the button that was used to like it.
+ * @param {string} id 
+ * @param {Element} element 
+ */
 async function likePost(id, element) {
 
     if (!getCookie("liked-" + id)) {

@@ -375,8 +375,6 @@ app.put("/api/updateinfo", async (req, res) => {
         let queryParams = req.body;
         for (let i in queryParams) {
             let response = await dbGet("UPDATE info SET value = ? WHERE id = ? RETURNING *", [queryParams[i], i]); // NOSONAR
-
-            console.log(response);
         }
         res.sendStatus(200);
     } catch (err) {
