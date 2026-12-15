@@ -14,6 +14,9 @@ const DEBUG = true;
 let passwordHash = "";
 
 const PORT = 4000;
+
+const filesRoot = process.pkg ? path.dirname(process.execPath) : __dirname;
+
 const INDEX_FILE_PATH = path.join(__dirname, "public", "index.html");
 const FILE_SIZE_LIMIT = 1000000000;
 const upload = multer({ dest: "public/uploads/temp/", limits: { fileSize: FILE_SIZE_LIMIT } }); // NOSONAR
@@ -621,7 +624,9 @@ app.get("/", async (req, res) => {
     res.type("html").send(indexFile);
 });
 
-app.use(express.static(path.join(__dirname, "/public"), {
+app.use("/uploads", express.static(path.join(filesRoot, "public", "uploads")));
+
+app.use(express.static(path.join(__dirname, "public"), {
     index: false
 }));
 
