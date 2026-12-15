@@ -11,8 +11,7 @@ app.disable("x-powered-by");
 const DEBUG = true;
 
 // TODO: Replace password authentication with session-based authentication
-const TESTPASSWORD = "abc123";
-let TESTPASSWORDHASH = "";
+let passwordHash = "";
 
 const PORT = 4000;
 const INDEX_FILE_PATH = path.join(__dirname, "public", "index.html");
@@ -62,6 +61,9 @@ async function loadDatabase(fileName) {
  * Runs Verbena's first-time setup.
  */
 async function runInitialSetup() {
+
+    let initialPassword = generateHex(10);
+
     await dbRun(`INSERT OR IGNORE INTO info (id, value) VALUES 
         ('title', 'My Blog'),
         ('subtitle', 'Welcome to your new blog!'),
@@ -92,7 +94,8 @@ async function runInitialSetup() {
         ('code-font-weight', '0'),
         ('code-font-size', '18px'),
         ('code-font-color', '#000000'),
-        ('icon', '/assets/glass.ico')
+        ('icon', '/assets/glass.ico'),
+        ('password-hash', '${bcrypt.hashSync(initialPassword, bcrypt.genSaltSync(10))}')
         `);
 
     await dbRun(`INSERT INTO posts (id, type, title, content, created_at, modified_at, likes) VALUES 
@@ -108,6 +111,8 @@ async function runInitialSetup() {
     await dbRun("INSERT INTO INFO (id, value) VALUES ('setup', '1')");
 
     console.log("Finished running initial setup.");
+    // TODO: Move this part to onboarding
+    console.log("An admin password has been generated: " + initialPassword + "\nSave this password as it will not be shown again.");
 }
 
 /**
@@ -343,7 +348,7 @@ app.post("/api/create", async (req, res) => {
             return;
         }
 
-        if (bcrypt.compareSync(req.body.password, TESTPASSWORDHASH)) {
+        if (bcrypt.compareSync(req.body.password, passwordHash)) {
             if (!req.body.title || req.body.title == "") {
                 res.status(400).send("Post title cannot be empty.");
                 return;
@@ -367,7 +372,7 @@ app.put("/api/modify", async (req, res) => {
             return;
         }
 
-        if (bcrypt.compareSync(req.body.password, TESTPASSWORDHASH)) {
+        if (bcrypt.compareSync(req.body.password, passwordHash)) {
 
             if (!req.body?.id) {
                 res.status(400).send("Edit requests must have an ID.");
@@ -397,7 +402,7 @@ app.delete("/api/delete", async (req, res) => {
             return;
         }
 
-        if (bcrypt.compareSync(req.body.password, TESTPASSWORDHASH)) {
+        if (bcrypt.compareSync(req.body.password, passwordHash)) {
             if (!req.body.id) {
                 res.status(400).send("Delete requests must have an ID.");
                 return;
@@ -420,7 +425,7 @@ app.put("/api/updateinfo", async (req, res) => {
             return;
         }
 
-        if (bcrypt.compareSync(req.body.password, TESTPASSWORDHASH)) {
+        if (bcrypt.compareSync(req.body.password, passwordHash)) {
             let queryParams = req.body;
             for (let i in queryParams) {
                 await dbGet("UPDATE info SET value = ? WHERE id = ? RETURNING *", [queryParams[i], i]); // NOSONAR
@@ -625,12 +630,6 @@ app.all('/{*splat}', (req, res) => {
 
 async function start() {
 
-    console.log("The current password is " + TESTPASSWORD);
-
-    let salt = bcrypt.genSaltSync(10);
-
-    TESTPASSWORDHASH = bcrypt.hashSync(TESTPASSWORD, salt);
-
     await loadDatabase("verbena.db");
     try {
         if (!(await dbGet("SELECT value FROM info WHERE id = 'setup'"))) {
@@ -642,6 +641,8 @@ async function start() {
     }
 
     await injectIndexStyles();
+
+    passwordHash = (await dbGet("SELECT value FROM info WHERE id = 'password-hash'")).value;
 
     app.listen(PORT, function () {
         console.log(`Server is online at 127.0.0.1:${PORT}`);
