@@ -9,6 +9,8 @@ const app = express();
 app.disable("x-powered-by");
 
 const DEBUG = true;
+
+// TODO: Replace password authentication with session-based authentication
 const TESTPASSWORD = "abc123";
 let TESTPASSWORDHASH = "";
 
@@ -336,27 +338,52 @@ async function injectIndexStyles() {
 
 app.post("/api/create", async (req, res) => {
     try {
-        if (!req.body.title || req.body.title == "") {
-            res.status(400).send("Post title cannot be empty.");
+        if (!req.body?.password) {
+            res.status(401).send("This type of request must be authenticated.");
             return;
         }
-        let createdPost = await createPost(req.body.type, req.body.title, req.body.content);
-        res.status(201).send(createdPost.id);
+
+        if (bcrypt.compareSync(req.body.password, TESTPASSWORDHASH)) {
+            if (!req.body.title || req.body.title == "") {
+                res.status(400).send("Post title cannot be empty.");
+                return;
+            }
+
+            let createdPost = await createPost(req.body.type, req.body.title, req.body.content);
+            res.status(201).send(createdPost.id);
+        } else {
+            res.status(401).send("Password is incorrect.");
+        }
     } catch (err) {
         res.status(500).send(err.message);
         console.error(err);
     }
 });
 
-app.put("/api/modify/:postid", async (req, res) => {
+app.put("/api/modify", async (req, res) => {
     try {
-        if (!req.body.title || req.body.title == "") {
-            res.status(400).send("Post title cannot be empty.");
+        if (!req.body?.password) {
+            res.status(401).send("This type of request must be authenticated.");
             return;
         }
 
-        let editedPost = await modifyPost(req.body.id, req.body.type, req.body.title, req.body.content);
-        res.status(200).send(editedPost.id);
+        if (bcrypt.compareSync(req.body.password, TESTPASSWORDHASH)) {
+
+            if (!req.body?.id) {
+                res.status(400).send("Edit requests must have an ID.");
+                return;
+            }
+
+            if (!req.body.title || req.body.title == "") {
+                res.status(400).send("Post title cannot be empty.");
+                return;
+            }
+
+            let editedPost = await modifyPost(req.body.id, req.body.type, req.body.title, req.body.content);
+            res.status(200).send(editedPost.id);
+        } else {
+            res.status(401).send("Password is incorrect.");
+        }
     } catch (err) {
         res.status(500).send(err.message);
         console.error(err);
@@ -365,11 +392,16 @@ app.put("/api/modify/:postid", async (req, res) => {
 
 app.delete("/api/delete", async (req, res) => {
     try {
-        if (!req.body?.password || !req.body?.id) {
-            res.status(401).send("Delete requests must have an ID and a password.");
+        if (!req.body?.password) {
+            res.status(401).send("This type of request must be authenticated.");
+            return;
         }
-        
+
         if (bcrypt.compareSync(req.body.password, TESTPASSWORDHASH)) {
+            if (!req.body.id) {
+                res.status(400).send("Delete requests must have an ID.");
+                return;
+            }
             let deletedPost = await deletePost(req.body.id);
             res.status(200).send(deletedPost.id);
         } else {
@@ -383,11 +415,20 @@ app.delete("/api/delete", async (req, res) => {
 
 app.put("/api/updateinfo", async (req, res) => {
     try {
-        let queryParams = req.body;
-        for (let i in queryParams) {
-            let response = await dbGet("UPDATE info SET value = ? WHERE id = ? RETURNING *", [queryParams[i], i]); // NOSONAR
+        if (!req.body?.password) {
+            res.status(401).send("This type of request must be authenticated.");
+            return;
         }
-        res.sendStatus(200);
+
+        if (bcrypt.compareSync(req.body.password, TESTPASSWORDHASH)) {
+            let queryParams = req.body;
+            for (let i in queryParams) {
+                await dbGet("UPDATE info SET value = ? WHERE id = ? RETURNING *", [queryParams[i], i]); // NOSONAR
+            }
+            res.sendStatus(200);
+        } else {
+            res.status(401).send("Password is incorrect.");
+        }
     } catch (err) {
         res.status(500).send(err.message);
         console.error(err);

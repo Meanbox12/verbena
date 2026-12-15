@@ -679,7 +679,7 @@ async function createPost(type, title, content) {
         headers: {
             "Content-type": "application/json"
         },
-        body: JSON.stringify({ "type": type, "title": title, "content": content }),
+        body: JSON.stringify({ "password": password, "type": type, "title": title, "content": content }),
     });
 }
 
@@ -692,12 +692,12 @@ async function createPost(type, title, content) {
  * @returns {Promise<string>} The modified post's ID.
  */
 async function modifyPost(id, type, title, content) {
-    return await fetchApi("modify/" + id, {
+    return await fetchApi("modify", {
         method: "PUT",
         headers: {
             "Content-type": "application/json"
         },
-        body: JSON.stringify({ "id": id, "type": type, "title": title, "content": content }),
+        body: JSON.stringify({ "password": password, "id": id, "type": type, "title": title, "content": content }),
     });
 }
 
@@ -712,7 +712,7 @@ async function deletePost(id) {
         headers: {
             "Content-type": "application/json"
         },
-        body: JSON.stringify({ "id": id, "password": password }),
+        body: JSON.stringify({"password": password, "id": id}),
     });
 }
 
@@ -901,7 +901,6 @@ postPageDelete.addEventListener("click", async function () {
     }
 
     try {
-        password = prompt("Enter the password to delete this post.");
         if (await deletePost(postViewId)) {
             window.location.href = "/";
         }
@@ -1031,6 +1030,8 @@ settingsPageSidebarCustomization.addEventListener("click", function () {
 
 settingsPageMyBlogSave.addEventListener("click", async function () {
 
+    // TODO: Have this function only send one request
+
     try {
         await fetchApi("updateinfo", {
             method: "PUT",
@@ -1038,6 +1039,7 @@ settingsPageMyBlogSave.addEventListener("click", async function () {
                 "Content-type": "application/json"
             },
             body: JSON.stringify({
+                "password": password,
                 "title": settingsPageMyBlogEditTitle.value,
                 "subtitle": settingsPageMyBlogEditSubtitle.value
             })
@@ -1055,6 +1057,7 @@ settingsPageMyBlogSave.addEventListener("click", async function () {
                     "Content-type": "application/json"
                 },
                 body: JSON.stringify({
+                    "password": password,
                     "logo": path
                 })
             });
@@ -1072,6 +1075,7 @@ settingsPageMyBlogSave.addEventListener("click", async function () {
                     "Content-type": "application/json"
                 },
                 body: JSON.stringify({
+                    "password": password,
                     "icon": path
                 })
             });
@@ -1144,6 +1148,7 @@ settingsPageCustomizationSave.addEventListener("click", async function () {
                 "Content-type": "application/json"
             },
             body: JSON.stringify({
+                "password": password,
                 "background-color": styles.getPropertyValue("--background-color"),
                 "sidebar-color": styles.getPropertyValue("--sidebar-color"),
                 "header-color": styles.getPropertyValue("--header-color"),
@@ -1217,6 +1222,8 @@ window.onpopstate = async function (event) {
 // TODO: Fix the split-second delay between the page loading and things populating
 // Note: I'm thinking the way to fix this is to completely change the way the site works, and inject the content HTML into the page on the server side. This is going to be really, really annoying, but it also has other benefits such as making the site work without Javascript.
 window.onload = async function () {
+    
+    // password = prompt("Enter the password if you want admin permission for this session");
 
     let pathnameArray = window.location.pathname.split("/");
     if (pathnameArray.at(-1) == "") {
