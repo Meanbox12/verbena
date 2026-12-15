@@ -792,6 +792,15 @@ async function likePost(id, element) {
     }
 }
 
+// TODO: Find a better way to handle logins
+function handleLogin() {
+    let newPassword = prompt("Enter the password.");
+    // TODO: Store this in a more secure way
+    setCookie("password", newPassword, 30);
+    alert("Saved new password.");
+    window.location.href = "/";
+}
+
 // Event Listeners
 
 headerSearchbar.addEventListener("keydown", async function (event) {
@@ -1222,8 +1231,8 @@ window.onpopstate = async function (event) {
 // TODO: Fix the split-second delay between the page loading and things populating
 // Note: I'm thinking the way to fix this is to completely change the way the site works, and inject the content HTML into the page on the server side. This is going to be really, really annoying, but it also has other benefits such as making the site work without Javascript.
 window.onload = async function () {
-    
-    // password = prompt("Enter the password if you want admin permission for this session");
+
+    password = getCookie("password");
 
     let pathnameArray = window.location.pathname.split("/");
     if (pathnameArray.at(-1) == "") {
@@ -1264,6 +1273,8 @@ window.onload = async function () {
         } else if (pathnamePage == "settings") {
             settingsPage.style.display = "flex";
             await populateSettingsPage();
+        } else if (pathnamePage == "login") {
+            handleLogin();
         } else {
             await show404Page();
         }

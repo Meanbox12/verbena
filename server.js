@@ -612,6 +612,10 @@ app.get("/settings", (req, res) => {
     res.type("html").send(indexFile);
 });
 
+app.get("/login", (req, res) => {
+    res.type("html").send(indexFile);
+});
+
 app.get("/", async (req, res) => {
     await injectIndexStyles();
     res.type("html").send(indexFile);
