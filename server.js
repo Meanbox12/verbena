@@ -1,6 +1,7 @@
 const express = require("express");
 const multer = require("multer");
 const sqlite3 = require("sqlite3").verbose();
+const bcrypt = require("bcryptjs");
 const path = require("node:path");
 const fs = require("node:fs");
 
@@ -8,6 +9,8 @@ const app = express();
 app.disable("x-powered-by");
 
 const DEBUG = true;
+const TESTPASSWORD = "abc123";
+let TESTPASSWORDHASH = "";
 
 const PORT = 4000;
 const INDEX_FILE_PATH = path.join(__dirname, "public", "index.html");
@@ -360,10 +363,18 @@ app.put("/api/modify/:postid", async (req, res) => {
     }
 });
 
-app.delete("/api/delete/:postid", async (req, res) => {
+app.delete("/api/delete", async (req, res) => {
     try {
-        let deletedPost = await deletePost(req.params.postid);
-        res.status(200).send(deletedPost.id);
+        if (!req.body?.password || !req.body?.id) {
+            res.status(401).send("Delete requests must have an ID and a password.");
+        }
+        
+        if (bcrypt.compareSync(req.body.password, TESTPASSWORDHASH)) {
+            let deletedPost = await deletePost(req.body.id);
+            res.status(200).send(deletedPost.id);
+        } else {
+            res.status(401).send("Password is incorrect.");
+        }
     } catch (err) {
         res.status(500).send(err.message);
         console.error(err);
@@ -572,6 +583,13 @@ app.all('/{*splat}', (req, res) => {
 // Main
 
 async function start() {
+
+    console.log("The current password is " + TESTPASSWORD);
+
+    let salt = bcrypt.genSaltSync(10);
+
+    TESTPASSWORDHASH = bcrypt.hashSync(TESTPASSWORD, salt);
+
     await loadDatabase("verbena.db");
     try {
         if (!(await dbGet("SELECT value FROM info WHERE id = 'setup'"))) {

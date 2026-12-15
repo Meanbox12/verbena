@@ -125,6 +125,7 @@ let postViewType = 1;
 let stateNum = 0;
 let cachedPosts;
 let cachedInfo;
+let password = "";
 
 let previousScroll = 0;
 
@@ -706,8 +707,12 @@ async function modifyPost(id, type, title, content) {
  * @returns {Promise<boolean>} true if the deletion is successful.
  */
 async function deletePost(id) {
-    return await fetchApi("delete/" + id, {
-        method: "DELETE"
+    return await fetchApi("delete", {
+        method: "DELETE",
+        headers: {
+            "Content-type": "application/json"
+        },
+        body: JSON.stringify({ "id": id, "password": password }),
     });
 }
 
@@ -896,6 +901,7 @@ postPageDelete.addEventListener("click", async function () {
     }
 
     try {
+        password = prompt("Enter the password to delete this post.");
         if (await deletePost(postViewId)) {
             window.location.href = "/";
         }
