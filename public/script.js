@@ -125,7 +125,7 @@ let postViewType = 1;
 let stateNum = 0;
 let cachedPosts;
 let cachedInfo;
-let password = "";
+let token = "";
 
 let previousScroll = 0;
 
@@ -679,7 +679,7 @@ async function createPost(type, title, content) {
         headers: {
             "Content-type": "application/json"
         },
-        body: JSON.stringify({ "password": password, "type": type, "title": title, "content": content }),
+        body: JSON.stringify({ "token": token, "type": type, "title": title, "content": content }),
     });
 }
 
@@ -697,7 +697,7 @@ async function modifyPost(id, type, title, content) {
         headers: {
             "Content-type": "application/json"
         },
-        body: JSON.stringify({ "password": password, "id": id, "type": type, "title": title, "content": content }),
+        body: JSON.stringify({ "token": token, "id": id, "type": type, "title": title, "content": content }),
     });
 }
 
@@ -712,7 +712,7 @@ async function deletePost(id) {
         headers: {
             "Content-type": "application/json"
         },
-        body: JSON.stringify({"password": password, "id": id}),
+        body: JSON.stringify({ "token": token, "id": id }),
     });
 }
 
@@ -793,11 +793,23 @@ async function likePost(id, element) {
 }
 
 // TODO: Find a better way to handle logins
-function handleLogin() {
-    let newPassword = prompt("Enter the password.");
+async function handleLogin() {
+    let userPassword = prompt("Enter the password.");
     // TODO: Store this in a more secure way
-    setCookie("password", newPassword, 30);
-    alert("Saved new password.");
+    try {
+        let newToken = await fetchApi("login", {
+            method: "POST",
+            headers: {
+                "Content-type": "application/json"
+            },
+            body: JSON.stringify({ "password": userPassword })
+        });
+        setCookie("token", newToken, 30);
+        alert("Saved new password.");
+    } catch (err) {
+        alert(err.message);
+    }
+
     window.location.href = "/";
 }
 
@@ -1048,7 +1060,7 @@ settingsPageMyBlogSave.addEventListener("click", async function () {
                 "Content-type": "application/json"
             },
             body: JSON.stringify({
-                "password": password,
+                "token": token,
                 "title": settingsPageMyBlogEditTitle.value,
                 "subtitle": settingsPageMyBlogEditSubtitle.value
             })
@@ -1066,7 +1078,7 @@ settingsPageMyBlogSave.addEventListener("click", async function () {
                     "Content-type": "application/json"
                 },
                 body: JSON.stringify({
-                    "password": password,
+                    "token": token,
                     "logo": path
                 })
             });
@@ -1084,7 +1096,7 @@ settingsPageMyBlogSave.addEventListener("click", async function () {
                     "Content-type": "application/json"
                 },
                 body: JSON.stringify({
-                    "password": password,
+                    "token": token,
                     "icon": path
                 })
             });
@@ -1157,7 +1169,7 @@ settingsPageCustomizationSave.addEventListener("click", async function () {
                 "Content-type": "application/json"
             },
             body: JSON.stringify({
-                "password": password,
+                "token": token,
                 "background-color": styles.getPropertyValue("--background-color"),
                 "sidebar-color": styles.getPropertyValue("--sidebar-color"),
                 "header-color": styles.getPropertyValue("--header-color"),
@@ -1232,7 +1244,7 @@ window.onpopstate = async function (event) {
 // Note: I'm thinking the way to fix this is to completely change the way the site works, and inject the content HTML into the page on the server side. This is going to be really, really annoying, but it also has other benefits such as making the site work without Javascript.
 window.onload = async function () {
 
-    password = getCookie("password");
+    token = getCookie("token");
 
     let pathnameArray = window.location.pathname.split("/");
     if (pathnameArray.at(-1) == "") {
@@ -1274,7 +1286,7 @@ window.onload = async function () {
             settingsPage.style.display = "flex";
             await populateSettingsPage();
         } else if (pathnamePage == "login") {
-            handleLogin();
+            await handleLogin();
         } else {
             await show404Page();
         }

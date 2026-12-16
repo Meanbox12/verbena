@@ -10,9 +10,6 @@ app.disable("x-powered-by");
 
 const DEBUG = true;
 
-// TODO: Replace password authentication with session-based authentication
-let passwordHash = "";
-
 const PORT = 4000;
 
 const filesRoot = process.pkg ? path.dirname(process.execPath) : __dirname;
@@ -23,6 +20,10 @@ const upload = multer({ dest: "public/uploads/temp/", limits: { fileSize: FILE_S
 
 let db;
 let indexFile;
+
+let passwordHash = "";
+// TODO: Go through this list every 24 hours and remove session tokens older than 30 days
+let sessionTokens = [];
 
 app.use(express.json());
 
@@ -139,12 +140,18 @@ function generateHex(length) {
     let letters = ["a", "b", "c", "d", "e", "f"];
 
     for (let i = 0; i < length; i++) {
-        let char = Math.floor(Math.random() * 16);
+
+        let array = new Uint32Array(length);
+        crypto.getRandomValues(array);
+
+        let char = Math.floor(array[i] % 16);
         if (char > 9) {
             char = letters[char - 10];
         }
         hex += char;
     }
+
+    console.log(hex);
 
     return hex;
 }
@@ -342,16 +349,25 @@ async function injectIndexStyles() {
     `);
 }
 
+/**
+ * Checks if a session token is present in the tokens array.
+ * @param {string} token 
+ * @returns {JSON} The token's object in the tokens array.
+ */
+function validateToken(token) {
+    return sessionTokens.find(item => bcrypt.compareSync(token, item.hash));
+}
+
 // Handlers
 
 app.post("/api/create", async (req, res) => {
     try {
-        if (!req.body?.password) {
+        if (!req.body?.token) {
             res.status(401).send("This type of request must be authenticated.");
             return;
         }
 
-        if (bcrypt.compareSync(req.body.password, passwordHash)) {
+        if (validateToken(req.body.token)) {
             if (!req.body.title || req.body.title == "") {
                 res.status(400).send("Post title cannot be empty.");
                 return;
@@ -360,7 +376,7 @@ app.post("/api/create", async (req, res) => {
             let createdPost = await createPost(req.body.type, req.body.title, req.body.content);
             res.status(201).send(createdPost.id);
         } else {
-            res.status(401).send("Password is incorrect.");
+            res.status(401).send("Invalid session token.");
         }
     } catch (err) {
         res.status(500).send(err.message);
@@ -370,12 +386,12 @@ app.post("/api/create", async (req, res) => {
 
 app.put("/api/modify", async (req, res) => {
     try {
-        if (!req.body?.password) {
+        if (!req.body?.token) {
             res.status(401).send("This type of request must be authenticated.");
             return;
         }
 
-        if (bcrypt.compareSync(req.body.password, passwordHash)) {
+        if (validateToken(req.body.token)) {
 
             if (!req.body?.id) {
                 res.status(400).send("Edit requests must have an ID.");
@@ -400,12 +416,12 @@ app.put("/api/modify", async (req, res) => {
 
 app.delete("/api/delete", async (req, res) => {
     try {
-        if (!req.body?.password) {
+        if (!req.body?.token) {
             res.status(401).send("This type of request must be authenticated.");
             return;
         }
 
-        if (bcrypt.compareSync(req.body.password, passwordHash)) {
+        if (validateToken(req.body.token)) {
             if (!req.body.id) {
                 res.status(400).send("Delete requests must have an ID.");
                 return;
@@ -423,12 +439,12 @@ app.delete("/api/delete", async (req, res) => {
 
 app.put("/api/updateinfo", async (req, res) => {
     try {
-        if (!req.body?.password) {
+        if (!req.body?.token) {
             res.status(401).send("This type of request must be authenticated.");
             return;
         }
 
-        if (bcrypt.compareSync(req.body.password, passwordHash)) {
+        if (validateToken(req.body.token)) {
             let queryParams = req.body;
             for (let i in queryParams) {
                 await dbGet("UPDATE info SET value = ? WHERE id = ? RETURNING *", [queryParams[i], i]); // NOSONAR
@@ -595,6 +611,29 @@ app.post("/api/upload", upload.single("file"), async (req, res) => {
             res.status(201).send("/uploads/" + fileHash + "." + extension);
         }
     } catch (err) {
+        res.status(500).send(err.message);
+    }
+});
+
+app.post("/api/login", (req, res) => {
+    if (!req.body?.password) {
+        res.status(401).send("This type of request must be authenticated.");
+        return;
+    }
+
+    try {
+        if (bcrypt.compareSync(req.body.password, passwordHash)) {
+            let newToken = generateHex(20);
+            let newTokenHash = bcrypt.hashSync(newToken, bcrypt.genSaltSync(10));
+
+            sessionTokens.push({ "hash": newTokenHash, "date": Date.now() });
+
+            res.status(200).send(newToken);
+        } else {
+            res.status(401).send("Password is incorrect.");
+        }
+    } catch (err) {
+        console.error(err);
         res.status(500).send(err.message);
     }
 });
