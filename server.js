@@ -22,7 +22,6 @@ let db;
 let indexFile;
 
 let passwordHash = "";
-// TODO: Go through this list every 24 hours and remove session tokens older than 30 days
 let sessionTokens = [];
 
 app.use(express.json());
@@ -150,8 +149,6 @@ function generateHex(length) {
         }
         hex += char;
     }
-
-    console.log(hex);
 
     return hex;
 }
@@ -294,7 +291,7 @@ async function deletePost(id) {
  * @param {*} input 
  * @returns {Promise<string>} The SHA256 hash as a string.
  */
-async function hash(input) {
+async function sha256(input) {
     const encoder = new TextEncoder();
     const data = encoder.encode(input);
 
@@ -354,8 +351,9 @@ async function injectIndexStyles() {
  * @param {string} token 
  * @returns {JSON} The token's object in the tokens array.
  */
-function validateToken(token) {
-    return sessionTokens.find(item => bcrypt.compareSync(token, item.hash));
+async function validateToken(token) {
+    let tokenHash = await sha256(token);
+    return sessionTokens.find(item => item.hash == tokenHash);
 }
 
 // Handlers
@@ -601,7 +599,7 @@ app.post("/api/upload", upload.single("file"), async (req, res) => {
 
         let parsedFile = fs.readFileSync(req.file.path);
 
-        let fileHash = await hash(parsedFile);
+        let fileHash = await sha256(parsedFile);
 
         if (fs.readdirSync("public/uploads").some(item => item.includes(fileHash))) {
             fs.unlinkSync(req.file.path);
@@ -615,7 +613,7 @@ app.post("/api/upload", upload.single("file"), async (req, res) => {
     }
 });
 
-app.post("/api/login", (req, res) => {
+app.post("/api/login", async (req, res) => {
     if (!req.body?.password) {
         res.status(401).send("This type of request must be authenticated.");
         return;
@@ -624,9 +622,11 @@ app.post("/api/login", (req, res) => {
     try {
         if (bcrypt.compareSync(req.body.password, passwordHash)) {
             let newToken = generateHex(20);
-            let newTokenHash = bcrypt.hashSync(newToken, bcrypt.genSaltSync(10));
+            let newTokenHash = await sha256(newToken);
 
             sessionTokens.push({ "hash": newTokenHash, "date": Date.now() });
+
+            console.log(sessionTokens);
 
             res.status(200).send(newToken);
         } else {
@@ -694,6 +694,16 @@ async function start() {
 
     app.listen(PORT, function () {
         console.log(`Server is online at 127.0.0.1:${PORT}`);
+
+        // Clear tokens that are older than 30 days every 24 hours
+        setInterval(async () => {
+            let currentTime = Date.now();
+            for (let i = sessionTokens.length - 1; i >= 0; i--) {
+                if (currentTime - sessionTokens[i].date > 2592000000) {
+                    sessionTokens.splice(i, 1);
+                }
+            }
+        }, 86400000);
     });
 }
 
