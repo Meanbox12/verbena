@@ -1,81 +1,32 @@
-<!DOCTYPE html>
-<html lang="en">
+<div id="post-page" class="page" style="display: none;">
 
-<head>
-    <title>Verbena</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
-    <link rel="stylesheet" href="/style.css">
-    <!-- Style Variables -->
-</head>
+    <div id="post-page-header">
+        <div id="post-page-header-left">
+            <button id="post-page-return" class="normal-text text-button">Home</button>
 
-<body>
-
-    <div id="header">
-        <a id="header-logo-link" class="link-text" href="/"><img id="header-logo" alt="Blog Logo"></a>
-        <div id="header-text-group">
-            <p id="header-title"></p>
-            <p id="header-subtitle"></p>
-        </div>
-        <div id="header-searchbar-group">
-            <label id="header-searchbar-label" for="header-searchbar" class="normal-text">Loading...</label>
-            <span>
-                <input id="header-searchbar" class="normal-text text-input" placeholder="Type something...">
-                <button id="header-searchbar-button" class="normal-text text-button">Search</button>
+            <span style="display: flex;">
+                <p id="post-page-title" class="large-text page-title"></p>
+                <img id="post-page-icon" class="post-icon" alt="No Post Icon" style="display: none;">
             </span>
-            <a id="header-searchbar-advanced" class="small-text link-text">Advanced Search</a>
+
+            <small id="post-page-created" class="small-text"></small><br>
+            <small id="post-page-modified" class="small-text"></small>
+
+            <button id="post-page-like" class="text-button icon-button">
+                <img src="/assets/like.svg" alt="Like" title="Like">
+                <div id="post-page-like-text" class="normal-text"></div>
+            </button>
+        </div>
+
+        <div id="post-page-header-right">
+            <p id="post-page-id" class="code-text">Post ID</p>
+            <button id="post-page-raw" class="small-text text-button">View Raw</button>
+            <button id="post-page-edit" class="small-text text-button">Edit</button>
+            <button id="post-page-delete" class="small-text text-button">Delete</button>
         </div>
     </div>
 
-    <div id="page">
-        <div id="sidebar">
-            <div id="sidebar-post-container" class="post-markdown-container"></div>
-        </div>
+    <hr>
 
-        <div id="content">
-
-            <div id="post-page" class="page" style="display: none;">
-
-                <div id="post-page-header">
-                    <div id="post-page-header-left">
-                        <button id="post-page-return" class="normal-text text-button">Home</button>
-
-                        <span style="display: flex;">
-                            <p id="post-page-title" class="large-text page-title"></p>
-                            <img id="post-page-icon" class="post-icon" alt="No Post Icon" style="display: none;">
-                        </span>
-
-                        <small id="post-page-created" class="small-text"></small><br>
-                        <small id="post-page-modified" class="small-text"></small>
-
-                        <button id="post-page-like" class="text-button icon-button">
-                            <img src="/assets/like.svg" alt="Like" title="Like">
-                            <div id="post-page-like-text" class="normal-text"></div>
-                        </button>
-                    </div>
-
-                    <div id="post-page-header-right">
-                        <p id="post-page-id" class="code-text">Post ID</p>
-                        <button id="post-page-raw" class="small-text text-button">View Raw</button>
-                        <button id="post-page-edit" class="small-text text-button">Edit</button>
-                        <button id="post-page-delete" class="small-text text-button">Delete</button>
-                    </div>
-                </div>
-
-                <hr>
-
-                <p id="post-page-content" class="post-markdown-container"></p>
-            </div>
-        </div>
-    </div>
-
-    <div id="image-viewer" style="display: none;">
-        <img id="image-viewer-image" alt="Alt Text" title="Alt Text">
-        <p id="image-viewer-alt" class="large-text image-viewer-text">Alt Text</p>
-        <small class="small-text image-viewer-text">Click anywhere in the blank area to close</small>
-    </div>
-</body>
-
-<script src="/marked/marked.js"></script>
-<script src="/script.js"></script>
-
-</html>
+    <p id="post-page-content" class="post-markdown-container"></p>
+</div>
