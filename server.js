@@ -14,7 +14,7 @@ const PORT = 4000;
 
 const filesRoot = process.pkg ? path.dirname(process.execPath) : __dirname;
 
-const INDEX_FILE_PATH = path.join(__dirname, "public", "index.html");
+const INDEX_FILE_PATH = path.join(__dirname, "public", "pages", "index.html");
 const FILE_SIZE_LIMIT = 1000000000;
 const upload = multer({ dest: "public/uploads/temp/", limits: { fileSize: FILE_SIZE_LIMIT } }); // NOSONAR
 
@@ -329,8 +329,12 @@ async function sha256(input) {
 async function injectIndexStyles() {
     let infoTable = await dbAll("SELECT * from info ORDER BY rowid ASC");
 
+    // TODO: Replace the links here with links sourced from the DB
     indexFile = fs.readFileSync(INDEX_FILE_PATH, "utf-8").replace("<!-- Style Variables -->", `
         <link rel="icon" type="image/x-icon" href="${infoTable.find(item => item.id == "icon").value}">
+        <link href="https://fonts.cdnfonts.com/css/br-segma" rel="stylesheet">
+        <link href="https://fonts.cdnfonts.com/css/manjari-2" rel="stylesheet">
+        <link href="https://fonts.cdnfonts.com/css/red-hat-mono" rel="stylesheet">
         <style>
             :root {
                 --background-color: ${infoTable[3].value};
