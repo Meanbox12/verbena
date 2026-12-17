@@ -4,6 +4,7 @@ const sqlite3 = require("sqlite3").verbose();
 const bcrypt = require("bcryptjs");
 const path = require("node:path");
 const fs = require("node:fs");
+const { title } = require("node:process");
 
 const app = express();
 app.disable("x-powered-by");
@@ -378,6 +379,103 @@ async function validateToken(token) {
     return sessionTokens.find(item => item.hash == tokenHash);
 }
 
+async function getInfo(id) {
+    return (await dbGet("SELECT value FROM info WHERE LOWER(id) = LOWER(?)", [id])).value;
+}
+
+async function getPost(id) {
+    return await dbGet("SELECT * FROM posts WHERE id = ?", [id]);
+}
+
+async function fillCorePage(page) {
+    let infoTable = await dbAll("SELECT * from info ORDER BY rowid ASC");
+
+    page = page.replaceAll("[placeholder-title]", await getInfo("title"));
+    page = page.replaceAll("[placeholder-subtitle]", await getInfo("subtitle"));
+    page = page.replaceAll("[placeholder-logo]", await getInfo("logo"));
+    page = page.replaceAll("[placeholder-styles]", `
+        <link rel="icon" type="image/x-icon" href="${infoTable.find(item => item.id == "icon").value}">
+        <link href="https://fonts.cdnfonts.com/css/br-segma" rel="stylesheet">
+        <link href="https://fonts.cdnfonts.com/css/manjari-2" rel="stylesheet">
+        <link href="https://fonts.cdnfonts.com/css/red-hat-mono" rel="stylesheet">
+        <style>
+            :root {
+                --background-color: ${infoTable[3].value};
+                --header-color: ${infoTable[4].value};
+                --sidebar-color: ${infoTable[5].value};
+                --border-color: ${infoTable[6].value};
+                --container-color: ${infoTable[7].value};
+                --button-hover-color: ${infoTable[8].value};
+                --button-click-color: ${infoTable[9].value};
+                --corner-rounding: ${infoTable[10].value};
+                --sidebar-width: ${infoTable[11].value};
+                --content-width: ${infoTable[12].value};
+                --primary-font: ${infoTable[13].value};
+                --primary-font-weight: ${infoTable[14].value};
+                --primary-font-size: ${infoTable[15].value};
+                --primary-font-color: ${infoTable[16].value};
+                --secondary-font: ${infoTable[17].value};
+                --secondary-font-weight: ${infoTable[18].value};
+                --secondary-font-size: ${infoTable[19].value};
+                --secondary-font-color: ${infoTable[20].value};
+                --tertiary-font: ${infoTable[21].value};
+                --tertiary-font-weight: ${infoTable[22].value};
+                --tertiary-font-size: ${infoTable[23].value};
+                --tertiary-font-color: ${infoTable[24].value};
+                --code-font: ${infoTable[25].value};
+                --code-font-weight: ${infoTable[26].value};
+                --code-font-size: ${infoTable[27].value};
+                --code-font-color: ${infoTable[28].value};
+            }
+        </style>
+    `);
+
+    page = page.replaceAll("[placeholder-sidebar]", (await getPost("sidebar")).content);
+
+    return page;
+}
+
+async function generatePostPage(id) {
+    let corePath = path.join(filesRoot, "public", "pages", "core.html");
+    let postPath = path.join(filesRoot, "public", "pages", "post.html");
+
+    let corePage = fs.readFileSync(corePath, "utf-8");
+    let postPage = fs.readFileSync(postPath, "utf-8");
+
+    corePage = await fillCorePage(corePage);
+
+    let post = await getPost(id);
+
+    postPage = postPage.replaceAll("[placeholder-title]", post.title);
+
+    let creationDate = new Date(Math.round(post.created_at)).toLocaleString();
+    let modifiedDate = new Date(Math.round(post.modified_at)).toLocaleString();
+
+    postPage = postPage.replaceAll("[placeholder-created]", "Created on " + (creationDate == "Invalid Date" ? post.created_at : creationDate));
+    postPage = postPage.replaceAll("[placeholder-modified]", "Last modified on " + (modifiedDate == "Invalid Date" ? post.modified_at : modifiedDate));
+    postPage = postPage.replaceAll("[placeholder-likes]", post.likes);
+    postPage = postPage.replaceAll("[placeholder-id]", post.id);
+    postPage = postPage.replaceAll("[placeholder-content]", post.content);
+    if (post.type == 2) {
+        postPage = postPage.replaceAll("[placeholder-post-icon-src]", "/assets/hidden.svg");
+        postPage = postPage.replaceAll("[placeholder-post-icon-title]", "Unlisted Post");
+        postPage = postPage.replaceAll("[placeholder-post-icon-visible]", "");
+    } else if (post.type == 3) {
+        postPage = postPage.replaceAll("[placeholder-post-icon-src]", "/assets/pin.svg");
+        postPage = postPage.replaceAll("[placeholder-post-icon-title]", "Pinned");
+        postPage = postPage.replaceAll("[placeholder-post-icon-visible]", "");
+    } else {
+        postPage = postPage.replaceAll("[placeholder-post-icon-src]", "");
+        postPage = postPage.replaceAll("[placeholder-post-icon-title]", "");
+        postPage = postPage.replaceAll("[placeholder-post-icon-visible]", "hidden");
+    }
+    postPage = postPage.replaceAll("[placeholder-post-icon-src]", post.content);
+
+    corePage = corePage.replaceAll("[placeholder-content]", postPage);
+
+    return corePage;
+}
+
 // Handlers
 
 /**
@@ -486,7 +584,7 @@ function registerRoutes() {
 
     app.get("/api/post/:postid", async (req, res) => {
         try {
-            let post = await dbGet("SELECT * FROM posts WHERE id = ?", [req.params.postid]);
+            let post = await getPost(req.params.postid);
             if (post) {
                 res.status(200).send(post);
             } else {
@@ -589,7 +687,7 @@ function registerRoutes() {
 
     app.get("/api/info/:infoid", async (req, res) => {
         try {
-            let info = await dbGet("SELECT value FROM info WHERE LOWER(id) = LOWER(?)", [req.params.infoid]);
+            let info = await getInfo(req.params.infoid);
             if (!info) {
                 res.status(400).send("Invalid Info ID.");
             } else {
@@ -653,8 +751,6 @@ function registerRoutes() {
 
                 sessionTokens.push({ "hash": newTokenHash, "date": Date.now() });
 
-                console.log(sessionTokens);
-
                 res.status(200).send(newToken);
             } else {
                 res.status(401).send("Password is incorrect.");
@@ -665,8 +761,9 @@ function registerRoutes() {
         }
     });
 
-    app.get("/post/:postid", (req, res) => {
-        res.type("html").send(indexFile);
+    app.get("/post/:postid", async (req, res) => {
+        res.type("html").send(await generatePostPage(req.params.postid))
+        // res.type("html").send(indexFile);
     });
 
     app.get("/edit", (req, res) => {
