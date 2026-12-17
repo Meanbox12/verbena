@@ -119,6 +119,24 @@ async function runInitialSetup() {
 }
 
 /**
+ * Runs Verbena's onboarding.
+ * TODO: Finish this function after refactoring the code...
+ */
+async function runOnboarding() {
+
+    app.get("/", (req, res) => {
+        console.log("Client requested onboarding.");
+        // res.status(200).send(indexFile);
+    });
+
+    app.use(express.static(path.join(__dirname, "public"), {
+        index: false
+    }));
+
+    console.log("\n\n\n\n\n\n\n\n\n\n--------------------\nWelcome to Verbena!\nTo set up your blog, visit http://localhost:" + PORT + "\n--------------------");
+}
+
+/**
  * Gets the current post count.
  * @returns {Promise<number>} 
  */
@@ -358,331 +376,344 @@ async function validateToken(token) {
 
 // Handlers
 
-app.post("/api/create", async (req, res) => {
-    try {
-        if (!req.body?.token) {
+/**
+ * Registers the regular server routes.
+ */
+function registerRoutes() {
+
+    app.post("/api/create", async (req, res) => {
+        try {
+            if (!req.body?.token) {
+                res.status(401).send("This type of request must be authenticated.");
+                return;
+            }
+
+            if (validateToken(req.body.token)) {
+                if (!req.body.title || req.body.title == "") {
+                    res.status(400).send("Post title cannot be empty.");
+                    return;
+                }
+
+                let createdPost = await createPost(req.body.type, req.body.title, req.body.content);
+                res.status(201).send(createdPost.id);
+            } else {
+                res.status(401).send("Invalid session token.");
+            }
+        } catch (err) {
+            res.status(500).send(err.message);
+            console.error(err);
+        }
+    });
+
+    app.put("/api/modify", async (req, res) => {
+        try {
+            if (!req.body?.token) {
+                res.status(401).send("This type of request must be authenticated.");
+                return;
+            }
+
+            if (validateToken(req.body.token)) {
+
+                if (!req.body?.id) {
+                    res.status(400).send("Edit requests must have an ID.");
+                    return;
+                }
+
+                if (!req.body.title || req.body.title == "") {
+                    res.status(400).send("Post title cannot be empty.");
+                    return;
+                }
+
+                let editedPost = await modifyPost(req.body.id, req.body.type, req.body.title, req.body.content);
+                res.status(200).send(editedPost.id);
+            } else {
+                res.status(401).send("Password is incorrect.");
+            }
+        } catch (err) {
+            res.status(500).send(err.message);
+            console.error(err);
+        }
+    });
+
+    app.delete("/api/delete", async (req, res) => {
+        try {
+            if (!req.body?.token) {
+                res.status(401).send("This type of request must be authenticated.");
+                return;
+            }
+
+            if (validateToken(req.body.token)) {
+                if (!req.body.id) {
+                    res.status(400).send("Delete requests must have an ID.");
+                    return;
+                }
+                let deletedPost = await deletePost(req.body.id);
+                res.status(200).send(deletedPost.id);
+            } else {
+                res.status(401).send("Password is incorrect.");
+            }
+        } catch (err) {
+            res.status(500).send(err.message);
+            console.error(err);
+        }
+    });
+
+    app.put("/api/updateinfo", async (req, res) => {
+        try {
+            if (!req.body?.token) {
+                res.status(401).send("This type of request must be authenticated.");
+                return;
+            }
+
+            if (validateToken(req.body.token)) {
+                let queryParams = req.body;
+                for (let i in queryParams) {
+                    await dbGet("UPDATE info SET value = ? WHERE id = ? RETURNING *", [queryParams[i], i]); // NOSONAR
+                }
+                res.sendStatus(200);
+            } else {
+                res.status(401).send("Password is incorrect.");
+            }
+        } catch (err) {
+            res.status(500).send(err.message);
+            console.error(err);
+        }
+    });
+
+    app.get("/api/post/:postid", async (req, res) => {
+        try {
+            let post = await dbGet("SELECT * FROM posts WHERE id = ?", [req.params.postid]);
+            if (post) {
+                res.status(200).send(post);
+            } else {
+                res.status(400).send("Post " + req.params.postid + " does not exist.");
+            }
+        } catch (err) {
+            console.error(err);
+            res.status(500).send(err.message);
+        }
+    });
+
+    // TODO: Implement different search types (exact, case-sensitive, words don't have to be together, etc)
+    app.get("/api/search", async (req, res) => {
+
+        let queryParams = req.query;
+
+        if (!(queryParams?.query && queryParams?.type)) {
+            return res.status(400).send("Search queries must have a type and a query.");
+        }
+
+        let queryStr = queryParams.query;
+        let type = queryParams.type;
+        let startDate = queryParams.startDate;
+        let endDate = queryParams.endDate;
+
+        let dbString = "SELECT * FROM posts WHERE ";
+        let dbStringParams = [`%${queryStr}%`];
+
+        if (type == 1) {
+            dbString += "(LOWER(title) LIKE LOWER(?))";
+        } else if (type == 2) {
+            dbString += "(LOWER(content) LIKE LOWER(?))";
+        } else if (type == 3) {
+            dbString += "(LOWER(title) LIKE LOWER(?) OR LOWER(content) LIKE LOWER(?))";
+            dbStringParams.push(`%${queryStr}%`);
+        } else {
+            return res.status(400).send("Invalid search type.");
+        }
+
+        if (startDate) {
+            if (!Number.isNaN(Number.parseFloat(startDate))) {
+                dbString += " AND (created_at >= ?)";
+                dbStringParams.push(startDate);
+            } else {
+                return res.status(400).send("Start Date must be a number.");
+            }
+        }
+
+        if (endDate) {
+            if (!Number.isNaN(Number.parseFloat(endDate))) {
+                dbString += " AND (created_at <= ?)"
+                dbStringParams.push(endDate);
+            } else {
+                return res.status(400).send("End Date must be a number.");
+            }
+        }
+
+        try {
+            res.status(200).send(await dbAll(dbString, dbStringParams));
+        } catch (err) {
+            console.error(err);
+            res.status(500).send(err.message);
+        }
+    });
+
+    app.post("/api/like/:postid", async (req, res) => {
+        try {
+            let currentLikeCount = await dbGet("SELECT likes FROM posts WHERE id = ?", [req.params.postid]);
+            if (currentLikeCount) {
+                let postObject = await dbGet("UPDATE posts SET likes = ? WHERE id = ? RETURNING *", [currentLikeCount.likes + 1, req.params.postid]);
+                return res.status(200).send(postObject.likes);
+            } else {
+                return res.status(400).send("Invalid post ID.");
+            }
+        } catch (err) {
+            console.error(err);
+            res.status(500).send(err.message);
+        }
+    });
+
+    app.get("/api/posts", async (req, res) => {
+        try {
+            // Pinned posts at the top
+            let postsObject = (await dbAll("SELECT * FROM posts WHERE type = 3 ORDER BY created_at DESC")).concat((await dbAll("SELECT * FROM posts WHERE type == 1 ORDER BY created_at DESC")));
+            res.status(200).send(postsObject);
+        } catch (err) {
+            console.error(err);
+            res.status(500).send(err.message);
+        }
+    });
+
+    app.get("/api/postcount", async (req, res) => {
+        try {
+            res.status(200).send(await dbGet("SELECT COUNT() FROM posts WHERE type = 1"));
+        } catch (err) {
+            console.error(err);
+            res.status(500).send(err.message);
+        }
+    });
+
+    app.get("/api/info/:infoid", async (req, res) => {
+        try {
+            let info = await dbGet("SELECT value FROM info WHERE LOWER(id) = LOWER(?)", [req.params.infoid]);
+            if (!info) {
+                res.status(400).send("Invalid Info ID.");
+            } else {
+                res.status(200).send(info);
+            }
+        } catch (err) {
+            console.error(err);
+            res.status(500).send(err.message);
+        }
+    });
+
+    app.get("/api/info", async (req, res) => {
+        try {
+            res.status(200).send(await dbAll("SELECT * FROM info"));
+        } catch (err) {
+            console.error(err);
+            res.status(500).send(err.message);
+        }
+    });
+
+    // TODO: Clean orphaned uploads??
+    app.post("/api/upload", upload.single("file"), async (req, res) => {
+
+        try {
+
+            if (!req.file) {
+                res.status(400).send("Server did not recieve a file.");
+                return;
+            }
+
+            let originalName = req.file.originalname;
+            let originalNameParts = originalName.split(".");
+            let extension = originalNameParts[originalNameParts.length - 1];
+
+            let parsedFile = fs.readFileSync(req.file.path);
+
+            let fileHash = await sha256(parsedFile);
+
+            if (fs.readdirSync("public/uploads").some(item => item.includes(fileHash))) {
+                fs.unlinkSync(req.file.path);
+                res.status(200).send("/uploads/" + fileHash + "." + extension);
+            } else {
+                fs.renameSync(req.file.path, "public/uploads/" + fileHash + "." + extension);
+                res.status(201).send("/uploads/" + fileHash + "." + extension);
+            }
+        } catch (err) {
+            res.status(500).send(err.message);
+        }
+    });
+
+    app.post("/api/login", async (req, res) => {
+        if (!req.body?.password) {
             res.status(401).send("This type of request must be authenticated.");
             return;
         }
 
-        if (validateToken(req.body.token)) {
-            if (!req.body.title || req.body.title == "") {
-                res.status(400).send("Post title cannot be empty.");
-                return;
+        try {
+            if (bcrypt.compareSync(req.body.password, passwordHash)) {
+                let newToken = generateHex(20);
+                let newTokenHash = await sha256(newToken);
+
+                sessionTokens.push({ "hash": newTokenHash, "date": Date.now() });
+
+                console.log(sessionTokens);
+
+                res.status(200).send(newToken);
+            } else {
+                res.status(401).send("Password is incorrect.");
             }
-
-            let createdPost = await createPost(req.body.type, req.body.title, req.body.content);
-            res.status(201).send(createdPost.id);
-        } else {
-            res.status(401).send("Invalid session token.");
+        } catch (err) {
+            console.error(err);
+            res.status(500).send(err.message);
         }
-    } catch (err) {
-        res.status(500).send(err.message);
-        console.error(err);
-    }
-});
+    });
 
-app.put("/api/modify", async (req, res) => {
-    try {
-        if (!req.body?.token) {
-            res.status(401).send("This type of request must be authenticated.");
-            return;
-        }
+    app.get("/post/:postid", (req, res) => {
+        res.type("html").send(indexFile);
+    });
 
-        if (validateToken(req.body.token)) {
+    app.get("/edit", (req, res) => {
+        res.type("html").send(indexFile);
+    });
 
-            if (!req.body?.id) {
-                res.status(400).send("Edit requests must have an ID.");
-                return;
-            }
+    app.get("/search", (req, res) => {
+        res.type("html").send(indexFile);
+    });
 
-            if (!req.body.title || req.body.title == "") {
-                res.status(400).send("Post title cannot be empty.");
-                return;
-            }
+    app.get("/settings", (req, res) => {
+        res.type("html").send(indexFile);
+    });
 
-            let editedPost = await modifyPost(req.body.id, req.body.type, req.body.title, req.body.content);
-            res.status(200).send(editedPost.id);
-        } else {
-            res.status(401).send("Password is incorrect.");
-        }
-    } catch (err) {
-        res.status(500).send(err.message);
-        console.error(err);
-    }
-});
+    app.get("/login", (req, res) => {
+        res.type("html").send(indexFile);
+    });
 
-app.delete("/api/delete", async (req, res) => {
-    try {
-        if (!req.body?.token) {
-            res.status(401).send("This type of request must be authenticated.");
-            return;
-        }
+    app.get("/", async (req, res) => {
+        await injectIndexStyles();
+        res.type("html").send(indexFile);
+    });
 
-        if (validateToken(req.body.token)) {
-            if (!req.body.id) {
-                res.status(400).send("Delete requests must have an ID.");
-                return;
-            }
-            let deletedPost = await deletePost(req.body.id);
-            res.status(200).send(deletedPost.id);
-        } else {
-            res.status(401).send("Password is incorrect.");
-        }
-    } catch (err) {
-        res.status(500).send(err.message);
-        console.error(err);
-    }
-});
+    app.use("/uploads", express.static(path.join(filesRoot, "public", "uploads")));
 
-app.put("/api/updateinfo", async (req, res) => {
-    try {
-        if (!req.body?.token) {
-            res.status(401).send("This type of request must be authenticated.");
-            return;
-        }
+    app.use(express.static(path.join(__dirname, "public"), {
+        index: false
+    }));
 
-        if (validateToken(req.body.token)) {
-            let queryParams = req.body;
-            for (let i in queryParams) {
-                await dbGet("UPDATE info SET value = ? WHERE id = ? RETURNING *", [queryParams[i], i]); // NOSONAR
-            }
-            res.sendStatus(200);
-        } else {
-            res.status(401).send("Password is incorrect.");
-        }
-    } catch (err) {
-        res.status(500).send(err.message);
-        console.error(err);
-    }
-});
+    // 404 page
+    app.all('/{*splat}', (req, res) => {
+        res.type("html").send(indexFile);
+    });
 
-app.get("/api/post/:postid", async (req, res) => {
-    try {
-        let post = await dbGet("SELECT * FROM posts WHERE id = ?", [req.params.postid]);
-        if (post) {
-            res.status(200).send(post);
-        } else {
-            res.status(400).send("Post " + req.params.postid + " does not exist.");
-        }
-    } catch (err) {
-        console.error(err);
-        res.status(500).send(err.message);
-    }
-});
-
-// TODO: Implement different search types (exact, case-sensitive, words don't have to be together, etc)
-app.get("/api/search", async (req, res) => {
-
-    let queryParams = req.query;
-
-    if (!(queryParams?.query && queryParams?.type)) {
-        return res.status(400).send("Search queries must have a type and a query.");
-    }
-
-    let queryStr = queryParams.query;
-    let type = queryParams.type;
-    let startDate = queryParams.startDate;
-    let endDate = queryParams.endDate;
-
-    let dbString = "SELECT * FROM posts WHERE ";
-    let dbStringParams = [`%${queryStr}%`];
-
-    if (type == 1) {
-        dbString += "(LOWER(title) LIKE LOWER(?))";
-    } else if (type == 2) {
-        dbString += "(LOWER(content) LIKE LOWER(?))";
-    } else if (type == 3) {
-        dbString += "(LOWER(title) LIKE LOWER(?) OR LOWER(content) LIKE LOWER(?))";
-        dbStringParams.push(`%${queryStr}%`);
-    } else {
-        return res.status(400).send("Invalid search type.");
-    }
-
-    if (startDate) {
-        if (!Number.isNaN(Number.parseFloat(startDate))) {
-            dbString += " AND (created_at >= ?)";
-            dbStringParams.push(startDate);
-        } else {
-            return res.status(400).send("Start Date must be a number.");
-        }
-    }
-
-    if (endDate) {
-        if (!Number.isNaN(Number.parseFloat(endDate))) {
-            dbString += " AND (created_at <= ?)"
-            dbStringParams.push(endDate);
-        } else {
-            return res.status(400).send("End Date must be a number.");
-        }
-    }
-
-    try {
-        res.status(200).send(await dbAll(dbString, dbStringParams));
-    } catch (err) {
-        console.error(err);
-        res.status(500).send(err.message);
-    }
-});
-
-app.post("/api/like/:postid", async (req, res) => {
-    try {
-        let currentLikeCount = await dbGet("SELECT likes FROM posts WHERE id = ?", [req.params.postid]);
-        if (currentLikeCount) {
-            let postObject = await dbGet("UPDATE posts SET likes = ? WHERE id = ? RETURNING *", [currentLikeCount.likes + 1, req.params.postid]);
-            return res.status(200).send(postObject.likes);
-        } else {
-            return res.status(400).send("Invalid post ID.");
-        }
-    } catch (err) {
-        console.error(err);
-        res.status(500).send(err.message);
-    }
-});
-
-app.get("/api/posts", async (req, res) => {
-    try {
-        // Pinned posts at the top
-        let postsObject = (await dbAll("SELECT * FROM posts WHERE type = 3 ORDER BY created_at DESC")).concat((await dbAll("SELECT * FROM posts WHERE type == 1 ORDER BY created_at DESC")));
-        res.status(200).send(postsObject);
-    } catch (err) {
-        console.error(err);
-        res.status(500).send(err.message);
-    }
-});
-
-app.get("/api/postcount", async (req, res) => {
-    try {
-        res.status(200).send(await dbGet("SELECT COUNT() FROM posts WHERE type = 1"));
-    } catch (err) {
-        console.error(err);
-        res.status(500).send(err.message);
-    }
-});
-
-app.get("/api/info/:infoid", async (req, res) => {
-    try {
-        let info = await dbGet("SELECT value FROM info WHERE LOWER(id) = LOWER(?)", [req.params.infoid]);
-        if (!info) {
-            res.status(400).send("Invalid Info ID.");
-        } else {
-            res.status(200).send(info);
-        }
-    } catch (err) {
-        console.error(err);
-        res.status(500).send(err.message);
-    }
-});
-
-app.get("/api/info", async (req, res) => {
-    try {
-        res.status(200).send(await dbAll("SELECT * FROM info"));
-    } catch (err) {
-        console.error(err);
-        res.status(500).send(err.message);
-    }
-});
-
-// TODO: Clean orphaned uploads??
-app.post("/api/upload", upload.single("file"), async (req, res) => {
-
-    try {
-
-        if (!req.file) {
-            res.status(400).send("Server did not recieve a file.");
-            return;
-        }
-
-        let originalName = req.file.originalname;
-        let originalNameParts = originalName.split(".");
-        let extension = originalNameParts[originalNameParts.length - 1];
-
-        let parsedFile = fs.readFileSync(req.file.path);
-
-        let fileHash = await sha256(parsedFile);
-
-        if (fs.readdirSync("public/uploads").some(item => item.includes(fileHash))) {
-            fs.unlinkSync(req.file.path);
-            res.status(200).send("/uploads/" + fileHash + "." + extension);
-        } else {
-            fs.renameSync(req.file.path, "public/uploads/" + fileHash + "." + extension);
-            res.status(201).send("/uploads/" + fileHash + "." + extension);
-        }
-    } catch (err) {
-        res.status(500).send(err.message);
-    }
-});
-
-app.post("/api/login", async (req, res) => {
-    if (!req.body?.password) {
-        res.status(401).send("This type of request must be authenticated.");
-        return;
-    }
-
-    try {
-        if (bcrypt.compareSync(req.body.password, passwordHash)) {
-            let newToken = generateHex(20);
-            let newTokenHash = await sha256(newToken);
-
-            sessionTokens.push({ "hash": newTokenHash, "date": Date.now() });
-
-            console.log(sessionTokens);
-
-            res.status(200).send(newToken);
-        } else {
-            res.status(401).send("Password is incorrect.");
-        }
-    } catch (err) {
-        console.error(err);
-        res.status(500).send(err.message);
-    }
-});
-
-app.get("/post/:postid", (req, res) => {
-    res.type("html").send(indexFile);
-});
-
-app.get("/edit", (req, res) => {
-    res.type("html").send(indexFile);
-});
-
-app.get("/search", (req, res) => {
-    res.type("html").send(indexFile);
-});
-
-app.get("/settings", (req, res) => {
-    res.type("html").send(indexFile);
-});
-
-app.get("/login", (req, res) => {
-    res.type("html").send(indexFile);
-});
-
-app.get("/", async (req, res) => {
-    await injectIndexStyles();
-    res.type("html").send(indexFile);
-});
-
-app.use("/uploads", express.static(path.join(filesRoot, "public", "uploads")));
-
-app.use(express.static(path.join(__dirname, "public"), {
-    index: false
-}));
-
-// 404 page
-app.all('/{*splat}', (req, res) => {
-    res.type("html").send(indexFile);
-});
+}
 
 // Main
 
 async function start() {
+
+    let onboarded = true;
 
     await loadDatabase("verbena.db");
     try {
         if (!(await dbGet("SELECT value FROM info WHERE id = 'setup'"))) {
             console.log("Running first-time database setup.");
             await runInitialSetup();
+        }
+        if (!(await dbGet("SELECT value FROM info WHERE id = 'onboarded'"))) {
+            console.log("Queued onboarding.");
+            onboarded = false;
         }
     } catch (err) {
         console.error(err.message);
@@ -694,6 +725,12 @@ async function start() {
 
     app.listen(PORT, function () {
         console.log(`Server is online at 127.0.0.1:${PORT}`);
+
+        if (!onboarded) {
+            void runOnboarding();
+        } else {
+            registerRoutes()
+        }
 
         // Clear tokens that are older than 30 days every 24 hours
         setInterval(async () => {
