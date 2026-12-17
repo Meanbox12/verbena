@@ -2,24 +2,42 @@
 <html lang="en">
 
 <head>
-    <title>Verbena</title>
+    <title>[placeholder-page-title]</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
     <link rel="stylesheet" href="/style.css">
-    <!-- Style Variables -->
+    [placeholder-page-styles]
 </head>
 
 <body>
 
-    [site-header]
-
-    <div id="page">
-        [site-sidebar]
-
-        <div id="content">
-            [page-content]
+    <div id="header">
+        <a id="header-logo-link" class="link-text" href="[logo-link]"><img id="header-logo" alt="[logo-alt]"></a>
+        <div id="header-text-group">
+            <p id="header-title">[placeholder-header-title-text]</p>
+            <p id="header-subtitle">[placeholder-header-subtitle-text]</p>
+        </div>
+        <div id="header-searchbar-group">
+            <label id="header-searchbar-label" for="header-searchbar"
+                class="normal-text">[placeholder-header-searchbar-text]</label>
+            <span>
+                <input id="header-searchbar" class="normal-text text-input" placeholder="Type something...">
+                <button id="header-searchbar-button" class="normal-text text-button">Search</button>
+            </span>
+            <a id="header-searchbar-advanced" class="small-text link-text">Advanced Search</a>
         </div>
     </div>
 
+    <div id="page">
+        <div id="sidebar">
+            <div id="sidebar-post-container" class="post-markdown-container">[placeholder-sidebar-content]</div>
+        </div>
+
+        <div id="content">
+            [placeholder-page-content]
+        </div>
+    </div>
+
+    <!-- TODO: Figure out how to handle the Image Viewer (can probably leave the code as-is) -->
     <div id="image-viewer" style="display: none;">
         <img id="image-viewer-image" alt="Alt Text" title="Alt Text">
         <p id="image-viewer-alt" class="large-text image-viewer-text">Alt Text</p>

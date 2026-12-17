@@ -1,0 +1,85 @@
+<!-- TODO: Write in placeholders on this page -->
+
+<div id="edit-page" class="page" style="display: none;">
+
+    <div id="edit-page-header">
+        <div>
+            <button id="edit-page-return" class="normal-text text-button">Home</button>
+            <button id="edit-page-post-return" class="normal-text text-button" style="display: none;"></button>
+        </div>
+        <div>
+            <button id="edit-page-inputs-open" class="small-text text-button">Editor</button>
+            <button id="edit-page-preview-open" class="small-text text-button">Preview</button>
+            <button id="edit-page-upload-open" class="small-text text-button">Files</button>
+        </div>
+    </div>
+
+    <div id="edit-page-inner">
+
+        <div id="edit-page-inputs">
+
+            <p id="edit-page-title" class="large-text page-title">Editor</p>
+
+            <hr>
+
+            <label for="edit-page-id-input" class="small-text">Post ID to Edit</label>
+            <input id="edit-page-id-input" class="small-text text-input" placeholder="Type something...">
+            <button id="edit-page-load" class="small-text text-button">Load</button>
+
+            <label for="edit-page-title-input" class="normal-text">Title</label>
+            <input id="edit-page-title-input" class="large-text text-input" placeholder="Type something...">
+
+            <label for="edit-page-content-input" class="normal-text">Content</label>
+            <textarea id="edit-page-content-input" class="normal-text text-input"
+                placeholder="Type something..."></textarea>
+
+            <label for="edit-page-type-input" class="normal-text">Post Type</label>
+            <select id="edit-page-type-input" class="normal-text text-button">
+                <option value="1" selected>Normal</option>
+                <option value="2">Unlisted</option>
+                <option value="3">Pinned</option>
+                <option value="4" disabled hidden>Special</option>
+            </select>
+
+            <button id="edit-page-save" class="large-text text-button bottom-button">Save</button>
+
+            <p id="edit-page-notice" class="code-text"></p>
+        </div>
+
+        <div id="edit-page-preview">
+            <p id="edit-page-preview-title" class="large-text page-title">Preview</p>
+            <hr>
+            <p id="edit-page-preview-container" class="post-markdown-container">Type something...</p>
+        </div>
+
+        <div id="edit-page-upload" style="display: none;">
+            <p class="large-text page-title">Files</p>
+            <hr>
+            <p class="normal-text">You can upload files to the server here. After uploading an image file,
+                copy the displayed code to add the image into your post.</p>
+            <label id="edit-page-upload-zone" for="edit-page-upload-input" class="normal-text upload-zone">Drop files
+                here, or
+                <input id="edit-page-upload-input" class="normal-text upload-input" type="file"
+                    accept="image/png, image/jpeg, image/gif, image/svg+xml, image/webp, image/avif, image/x-icon">
+            </label>
+
+            <label for="edit-page-upload-alt" class="normal-text">Alt Text (Optional)
+                <input id="edit-page-upload-alt" class="normal-text text-input" type="text">
+            </label>
+
+            <button id="edit-page-upload-save" class="normal-text text-button bottom-button">Upload</button>
+            <div>
+                <p id="edit-page-upload-response" class="normal-text"></p>
+                <code id="edit-page-upload-code" class="code-text"></code>
+                <img id="edit-page-upload-preview" alt="Uploaded File" style="display: none;">
+            </div>
+        </div>
+
+        <div id="edit-page-empty" style="display: none;">
+            <p class="large-text page-title">It's a bit empty here...</p>
+            <hr>
+            <p class="normal-text">You can use the buttons at the top-right to open a section.</p>
+        </div>
+
+    </div>
+</div>

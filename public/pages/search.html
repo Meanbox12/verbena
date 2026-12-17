@@ -1,0 +1,31 @@
+<!-- TODO: Write in placeholders on this page -->
+
+<div id="search-page" class="page" style="display: none;">
+    <button id="search-page-return" class="normal-text text-button">Home</button>
+    <p class="large-text page-title">Advanced Search</p>
+    <hr>
+
+    <label for="search-page-input" class="normal-text">Query:</label>
+    <textarea id="search-page-input" class="normal-text text-input" placeholder="Type something..."></textarea>
+    <br>
+    <button id="search-page-input-clear" class="small-text text-button">Clear</button>
+
+    <label for="search-page-type-select" class="normal-text">In:</label>
+    <select id="search-page-type-select" class="normal-text text-button">
+        <option value="1" selected>Titles</option>
+        <option value="2">Content</option>
+        <option value="3">Titles and Content</option>
+    </select>
+
+    <label for="search-page-start-select" class="normal-text">From:</label>
+    <input id="search-page-start-select" class="normal-text text-input" type="date">
+    <button id="search-page-start-clear" class="small-text text-button">Clear</button>
+
+    <label for="search-page-end-select" class="normal-text">To:</label>
+    <input id="search-page-end-select" class="normal-text text-input" type="date">
+    <button id="search-page-end-clear" class="small-text text-button">Clear</button>
+
+    <button id="search-page-submit" class="large-text text-button bottom-button">Search</button>
+
+    <p id="search-page-response" class="code-text"></p>
+</div>
