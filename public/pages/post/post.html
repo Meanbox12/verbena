@@ -20,10 +20,11 @@
 
         <div id="post-page-header-right">
             <p id="post-page-id" class="code-text">[placeholder-id]</p>
-            <button id="post-page-raw" class="small-text text-button">View Raw</button>
+            <a href="[placeholder-raw-link]"><button id="post-page-raw" class="small-text text-button">[placeholder-raw]</button></a>
             <!-- TODO: Only make these visible if a valid token is stored -->
             <a id="post-page-edit" class="hidden" href="/edit/?post=[placeholder-id]"><button class="small-text text-button">Edit</button></a>
-            <button id="post-page-delete" class="small-text text-button">Delete</button>
+            <!-- TODO: Move the Delete button to the Edit page -->
+            <button id="post-page-delete" class="small-text text-button hidden">Delete</button>
         </div>
     </div>
 
