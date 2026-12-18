@@ -21,6 +21,10 @@ const marked = require(MARKED_PATH);
 const FILE_SIZE_LIMIT = 1000000000;
 const upload = multer({ dest: "public/uploads/temp/", limits: { fileSize: FILE_SIZE_LIMIT } }); // NOSONAR
 
+// TODO: Replace these synchronous reads with async reads as part of start()
+// TODO: Cache filled pages (or at least cache the core page)
+const CORE_PAGE = fs.readFileSync(path.join(filesRoot, "public", "pages", "core", "core.html"), "utf-8");
+
 let db;
 let indexFile;
 
@@ -405,6 +409,8 @@ function parseMarkdown(markdown) {
     }
 }
 
+// TODO: Move all the page-filling functions into a separate file?
+
 async function fillCorePage(page) {
     let infoTable = await dbAll("SELECT * from info ORDER BY rowid ASC");
 
@@ -454,11 +460,9 @@ async function fillCorePage(page) {
 }
 
 async function generatePostPage(id) {
-    let corePath = path.join(filesRoot, "public", "pages", "core", "core.html");
-    let postPath = path.join(filesRoot, "public", "pages", "post", "post.html");
+    let postPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "post", "post.html"), "utf-8");
 
-    let corePage = fs.readFileSync(corePath, "utf-8");
-    let postPage = fs.readFileSync(postPath, "utf-8");
+    let corePage = CORE_PAGE;
 
     corePage = await fillCorePage(corePage);
 
@@ -490,6 +494,20 @@ async function generatePostPage(id) {
     postPage = postPage.replaceAll("[placeholder-post-icon-src]", post.content);
 
     corePage = corePage.replaceAll("[placeholder-content]", postPage);
+
+    return corePage;
+}
+
+async function generate404Page() {
+    let corePage = CORE_PAGE;
+
+    corePage = await fillCorePage(corePage);
+
+    let notFoundPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "404.html"), "utf-8");
+
+    notFoundPage = notFoundPage.replaceAll("[placeholder-content]", parseMarkdown((await getPost("404")).content));
+
+    corePage = corePage.replaceAll("[placeholder-content]", notFoundPage);
 
     return corePage;
 }
@@ -811,8 +829,9 @@ function registerRoutes() {
     }));
 
     // 404 page
-    app.all('/{*splat}', (req, res) => {
-        res.type("html").send(indexFile);
+    app.all('/{*splat}', async (req, res) => {
+        res.type("html").send(await generate404Page());
+        // res.type("html").send(indexFile);
     });
 
 }
