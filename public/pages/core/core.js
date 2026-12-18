@@ -1,7 +1,8 @@
-const sidebar = document.getElementById("sidebar-post-container");
 const imageViewer = document.getElementById("image-viewer");
 const imageViewerImage = document.getElementById("image-viewer-image");
 const imageViewerAlt = document.getElementById("image-viewer-alt");
+
+const sidebarJavascriptNotice = document.getElementById("sidebar-javascript-notice");
 
 const headerSearchbar = document.getElementById("header-searchbar");
 const headerSearchbarButton = document.getElementById("header-searchbar-button");
@@ -26,4 +27,8 @@ imageViewerAlt.addEventListener("click", function (event) {
 
 imageViewerImage.addEventListener("click", function (event) {
     event.stopPropagation();
+});
+
+window.addEventListener("DOMContentLoaded", function() {
+    sidebarJavascriptNotice.style.display = "none";
 });
