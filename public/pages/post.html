@@ -2,7 +2,7 @@
 
     <div id="post-page-header">
         <div id="post-page-header-left">
-            <button id="post-page-return" class="normal-text text-button">Home</button>
+            <a href="/"><button id="post-page-return" class="normal-text text-button">Home</button></a>
 
             <span style="display: flex;">
                 <p id="post-page-title" class="large-text page-title">[placeholder-title]</p>
@@ -22,12 +22,12 @@
             <p id="post-page-id" class="code-text">[placeholder-id]</p>
             <button id="post-page-raw" class="small-text text-button">View Raw</button>
             <!-- TODO: Only make these visible if a valid token is stored -->
-            <button id="post-page-edit" class="small-text text-button">Edit</button>
+            <a href="/edit/?post=[placeholder-id]"><button id="post-page-edit" class="small-text text-button">Edit</button></a>
             <button id="post-page-delete" class="small-text text-button">Delete</button>
         </div>
     </div>
 
     <hr>
 
-    <p id="post-page-content" class="post-markdown-container">[placeholder-content]</p>
+    <div id="post-page-content" class="post-markdown-container">[placeholder-content]</div>
 </div>

@@ -16,6 +16,8 @@ const PORT = 4000;
 const filesRoot = process.pkg ? path.dirname(process.execPath) : __dirname;
 
 const INDEX_FILE_PATH = path.join(__dirname, "public", "pages", "index.html");
+const MARKED_PATH = path.join(__dirname, "public", "marked", "marked.js");
+const marked = require(MARKED_PATH);
 const FILE_SIZE_LIMIT = 1000000000;
 const upload = multer({ dest: "public/uploads/temp/", limits: { fileSize: FILE_SIZE_LIMIT } }); // NOSONAR
 
@@ -24,6 +26,7 @@ let indexFile;
 
 let passwordHash = "";
 let sessionTokens = [];
+let faithfulMarkdown = false;
 
 app.use(express.json());
 
@@ -387,6 +390,21 @@ async function getPost(id) {
     return await dbGet("SELECT * FROM posts WHERE id = ?", [id]);
 }
 
+/**
+ * Parses a markdown string using the Marked library.
+ * @param {string} markdown
+ * @returns {string} The parsed string as HTML.
+ */
+function parseMarkdown(markdown) {
+    if (faithfulMarkdown) {
+        return marked.parse(markdown);
+    } else {
+        // Faithful markdown follows the markdown syntax exactly, but turning it off makes newlines work properly
+        let editedMarkdown = markdown.replaceAll("\n", "  \n");
+        return marked.parse(editedMarkdown);
+    }
+}
+
 async function fillCorePage(page) {
     let infoTable = await dbAll("SELECT * from info ORDER BY rowid ASC");
 
@@ -430,7 +448,7 @@ async function fillCorePage(page) {
         </style>
     `);
 
-    page = page.replaceAll("[placeholder-sidebar]", (await getPost("sidebar")).content);
+    page = page.replaceAll("[placeholder-sidebar]", parseMarkdown((await getPost("sidebar")).content));
 
     return page;
 }
@@ -455,7 +473,7 @@ async function generatePostPage(id) {
     postPage = postPage.replaceAll("[placeholder-modified]", "Last modified on " + (modifiedDate == "Invalid Date" ? post.modified_at : modifiedDate));
     postPage = postPage.replaceAll("[placeholder-likes]", post.likes);
     postPage = postPage.replaceAll("[placeholder-id]", post.id);
-    postPage = postPage.replaceAll("[placeholder-content]", post.content);
+    postPage = postPage.replace("[placeholder-content]", parseMarkdown(post.content));
     if (post.type == 2) {
         postPage = postPage.replaceAll("[placeholder-post-icon-src]", "/assets/hidden.svg");
         postPage = postPage.replaceAll("[placeholder-post-icon-title]", "Unlisted Post");
