@@ -454,8 +454,8 @@ async function fillCorePage(page) {
 }
 
 async function generatePostPage(id) {
-    let corePath = path.join(filesRoot, "public", "pages", "core.html");
-    let postPath = path.join(filesRoot, "public", "pages", "post.html");
+    let corePath = path.join(filesRoot, "public", "pages", "core", "core.html");
+    let postPath = path.join(filesRoot, "public", "pages", "post", "post.html");
 
     let corePage = fs.readFileSync(corePath, "utf-8");
     let postPage = fs.readFileSync(postPath, "utf-8");
