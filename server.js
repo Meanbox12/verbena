@@ -453,7 +453,7 @@ async function fillCorePage(page) {
     return page;
 }
 
-async function generatePostPage(id, raw) {
+async function generatePostPage(id) {
     let corePath = path.join(filesRoot, "public", "pages", "core", "core.html");
     let postPath = path.join(filesRoot, "public", "pages", "post", "post.html");
 
@@ -473,17 +473,7 @@ async function generatePostPage(id, raw) {
     postPage = postPage.replaceAll("[placeholder-modified]", "Last modified on " + (modifiedDate == "Invalid Date" ? post.modified_at : modifiedDate));
     postPage = postPage.replaceAll("[placeholder-likes]", post.likes);
     postPage = postPage.replaceAll("[placeholder-id]", post.id);
-    if (raw) {
-        postPage = postPage.replaceAll("[placeholder-raw]", "View Formatted");
-        postPage = postPage.replaceAll("[placeholder-raw-link]", "/post/" + id);
-        // TODO: Figure out how to remove HTML tags from this
-        postPage = postPage.replace("[placeholder-content]", post.content.replaceAll("\n", "<br>"));
-    } else {
-        postPage = postPage.replaceAll("[placeholder-raw]", "View Raw");
-        postPage = postPage.replaceAll("[placeholder-raw-link]", "/post/" + id + "?raw=true");
-        postPage = postPage.replace("[placeholder-content]", parseMarkdown(post.content));
-    }
-    postPage = postPage.replace("[placeholder-content]", (raw ? post.content : parseMarkdown(post.content)));
+    postPage = postPage.replace("[placeholder-content]", parseMarkdown(post.content));
     if (post.type == 2) {
         postPage = postPage.replaceAll("[placeholder-post-icon-src]", "/assets/hidden.svg");
         postPage = postPage.replaceAll("[placeholder-post-icon-title]", "Unlisted Post");
@@ -790,13 +780,7 @@ function registerRoutes() {
     });
 
     app.get("/post/:postid", async (req, res) => {
-
-        if (req.query?.raw == "true") {
-            res.type("html").send(await generatePostPage(req.params.postid, true));
-        } else {
-            res.type("html").send(await generatePostPage(req.params.postid));
-        }
-        // res.type("html").send(indexFile);
+        res.type("html").send(await generatePostPage(req.params.postid));
     });
 
     app.get("/edit", (req, res) => {
