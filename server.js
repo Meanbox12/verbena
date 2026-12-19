@@ -386,10 +386,20 @@ async function validateToken(token) {
     return sessionTokens.find(item => item.hash == tokenHash);
 }
 
+/**
+ * Gets an info variable from the database.
+ * @param {string} id 
+ * @returns {Promise<string>}
+ */
 async function getInfo(id) {
     return (await dbGet("SELECT value FROM info WHERE LOWER(id) = LOWER(?)", [id])).value;
 }
 
+/**
+ * Gets a post from the database.
+ * @param {string} id 
+ * @returns {Promise<JSON>}
+ */
 async function getPost(id) {
     return await dbGet("SELECT * FROM posts WHERE id = ?", [id]);
 }
@@ -411,6 +421,11 @@ function parseMarkdown(markdown) {
 
 // TODO: Move all the page-filling functions into a separate file?
 
+/**
+ * Fills in placeholders in the Core page's HTML.
+ * @param {*} page The default Core page.
+ * @returns {Promise<string>}
+ */
 async function fillCorePage(page) {
     let infoTable = await dbAll("SELECT * from info ORDER BY rowid ASC");
 
@@ -459,6 +474,10 @@ async function fillCorePage(page) {
     return page;
 }
 
+/**
+ * Generates HTML for the List page.
+ * @returns {Promise<string>}
+ */
 async function generateListPage() {
     let listPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "list", "list.html"), "utf-8");
     let listPagePost = fs.readFileSync(path.join(filesRoot, "public", "pages", "list", "listpost.html"), "utf-8");
@@ -507,6 +526,11 @@ async function generateListPage() {
     return corePage;
 }
 
+/**
+ * Generates HTML for a post's Post page.
+ * @param {string} id 
+ * @returns {Promise<string>}
+ */
 async function generatePostPage(id) {
     let postPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "post", "post.html"), "utf-8");
 
@@ -546,6 +570,10 @@ async function generatePostPage(id) {
     return corePage;
 }
 
+/**
+ * Generates HTML for the 404 page.
+ * @returns {Promise<string>}
+ */
 async function generate404Page() {
     let corePage = CORE_PAGE;
 
