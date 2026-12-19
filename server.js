@@ -459,6 +459,54 @@ async function fillCorePage(page) {
     return page;
 }
 
+async function generateListPage() {
+    let listPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "list", "list.html"), "utf-8");
+    let listPagePost = fs.readFileSync(path.join(filesRoot, "public", "pages", "list", "listpost.html"), "utf-8");
+
+    let corePage = CORE_PAGE;
+
+    corePage = await fillCorePage(corePage);
+
+    let postsArray = (await dbAll("SELECT * FROM posts WHERE type = 3 ORDER BY created_at DESC")).concat((await dbAll("SELECT * FROM posts WHERE type == 1 ORDER BY created_at DESC")));
+
+    let postsHtmlString = "";
+
+    for (let post of postsArray) {
+        let postString = listPagePost;
+
+        let creationDate = new Date(Math.round(post.created_at)).toLocaleString();
+        let modifiedDate = new Date(Math.round(post.modified_at)).toLocaleString();
+
+        postString = postString.replaceAll("[placeholder-title]", post.title);
+        postString = postString.replaceAll("[placeholder-created]", "Created on " + (creationDate == "Invalid Date" ? post.created_at : creationDate));
+        postString = postString.replaceAll("[placeholder-modified]", "Last modified on " + (modifiedDate == "Invalid Date" ? post.modified_at : modifiedDate));
+        postString = postString.replaceAll("[placeholder-likes]", post.likes);
+        postString = postString.replaceAll("[placeholder-id]", post.id);
+        postString = postString.replace("[placeholder-content]", parseMarkdown(post.content));
+        if (post.type == 2) {
+            postString = postString.replaceAll("[placeholder-icon-src]", "/assets/hidden.svg");
+            postString = postString.replaceAll("[placeholder-icon-title]", "Unlisted Post");
+            postString = postString.replaceAll("[placeholder-icon-visible]", "");
+        } else if (post.type == 3) {
+            postString = postString.replaceAll("[placeholder-icon-src]", "/assets/pin.svg");
+            postString = postString.replaceAll("[placeholder-icon-title]", "Pinned");
+            postString = postString.replaceAll("[placeholder-icon-visible]", "");
+        } else {
+            postString = postString.replaceAll("[placeholder-icon-src]", "");
+            postString = postString.replaceAll("[placeholder-icon-title]", "");
+            postString = postString.replaceAll("[placeholder-icon-visible]", "hidden");
+        }
+
+        postsHtmlString += postString;
+    }
+
+    listPage = listPage.replaceAll("[placeholder-content]", postsHtmlString);
+
+    corePage = corePage.replaceAll("[placeholder-content]", listPage);
+
+    return corePage;
+}
+
 async function generatePostPage(id) {
     let postPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "post", "post.html"), "utf-8");
 
@@ -818,8 +866,7 @@ function registerRoutes() {
     });
 
     app.get("/", async (req, res) => {
-        await injectIndexStyles();
-        res.type("html").send(indexFile);
+        res.type("html").send(await generateListPage());
     });
 
     app.use("/uploads", express.static(path.join(filesRoot, "public", "uploads")));
@@ -831,7 +878,6 @@ function registerRoutes() {
     // 404 page
     app.all('/{*splat}', async (req, res) => {
         res.type("html").send(await generate404Page());
-        // res.type("html").send(indexFile);
     });
 
 }
