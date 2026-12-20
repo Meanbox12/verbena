@@ -41,6 +41,10 @@ window.addEventListener("DOMContentLoaded", function () {
 
     for (let img of postImages) {
 
+        if (img.classList.contains("like-button-image")) {
+            continue;
+        }
+
         img.addEventListener("click", function () {
             showImageViewer(img);
         });

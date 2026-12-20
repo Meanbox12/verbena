@@ -4,7 +4,6 @@ const sqlite3 = require("sqlite3").verbose();
 const bcrypt = require("bcryptjs");
 const path = require("node:path");
 const fs = require("node:fs");
-const { title } = require("node:process");
 
 const app = express();
 app.disable("x-powered-by");
@@ -21,9 +20,15 @@ const marked = require(MARKED_PATH);
 const FILE_SIZE_LIMIT = 1000000000;
 const upload = multer({ dest: "public/uploads/temp/", limits: { fileSize: FILE_SIZE_LIMIT } }); // NOSONAR
 
-// TODO: Replace these synchronous reads with async reads as part of start()
-// TODO: Cache filled pages (or at least cache the core page)
-const CORE_PAGE = fs.readFileSync(path.join(filesRoot, "public", "pages", "core", "core.html"), "utf-8");
+let corePage;
+let listPage;
+let listPagePost;
+let postPage;
+let editPage;
+let searchPage;
+let adminPage;
+let errorPage;
+let notFoundPage;
 
 let db;
 let indexFile;
@@ -134,7 +139,6 @@ async function runOnboarding() {
 
     app.get("/", (req, res) => {
         console.log("Client requested onboarding.");
-        // res.status(200).send(indexFile);
     });
 
     app.use(express.static(path.join(__dirname, "public"), {
@@ -423,7 +427,7 @@ function parseMarkdown(markdown) {
 
 /**
  * Fills in placeholders in the Core page's HTML.
- * @param {*} page The default Core page.
+ * @param {string} page The default Core page.
  * @returns {Promise<string>}
  */
 async function fillCorePage(page) {
@@ -479,12 +483,6 @@ async function fillCorePage(page) {
  * @returns {Promise<string>}
  */
 async function generateListPage() {
-    let listPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "list", "list.html"), "utf-8");
-    let listPagePost = fs.readFileSync(path.join(filesRoot, "public", "pages", "list", "listpost.html"), "utf-8");
-
-    let corePage = CORE_PAGE;
-
-    corePage = await fillCorePage(corePage);
 
     let postsArray = (await dbAll("SELECT * FROM posts WHERE type = 3 ORDER BY created_at DESC")).concat((await dbAll("SELECT * FROM posts WHERE type == 1 ORDER BY created_at DESC")));
 
@@ -519,11 +517,7 @@ async function generateListPage() {
         postsHtmlString += postString;
     }
 
-    listPage = listPage.replaceAll("[placeholder-content]", postsHtmlString);
-
-    corePage = corePage.replaceAll("[placeholder-content]", listPage);
-
-    return corePage;
+    return corePage.replaceAll("[placeholder-content]", listPage.replaceAll("[placeholder-content]", postsHtmlString));
 }
 
 /**
@@ -532,42 +526,36 @@ async function generateListPage() {
  * @returns {Promise<string>}
  */
 async function generatePostPage(id) {
-    let postPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "post", "post.html"), "utf-8");
-
-    let corePage = CORE_PAGE;
-
-    corePage = await fillCorePage(corePage);
-
     let post = await getPost(id);
 
-    postPage = postPage.replaceAll("[placeholder-title]", post.title);
+    let newPostPage = postPage;
+
+    newPostPage = newPostPage.replaceAll("[placeholder-title]", post.title);
 
     let creationDate = new Date(Math.round(post.created_at)).toLocaleString();
     let modifiedDate = new Date(Math.round(post.modified_at)).toLocaleString();
 
-    postPage = postPage.replaceAll("[placeholder-created]", "Created on " + (creationDate == "Invalid Date" ? post.created_at : creationDate));
-    postPage = postPage.replaceAll("[placeholder-modified]", "Last modified on " + (modifiedDate == "Invalid Date" ? post.modified_at : modifiedDate));
-    postPage = postPage.replaceAll("[placeholder-likes]", post.likes);
-    postPage = postPage.replaceAll("[placeholder-id]", post.id);
-    postPage = postPage.replace("[placeholder-content]", parseMarkdown(post.content));
+    newPostPage = newPostPage.replaceAll("[placeholder-created]", "Created on " + (creationDate == "Invalid Date" ? post.created_at : creationDate));
+    newPostPage = newPostPage.replaceAll("[placeholder-modified]", "Last modified on " + (modifiedDate == "Invalid Date" ? post.modified_at : modifiedDate));
+    newPostPage = newPostPage.replaceAll("[placeholder-likes]", post.likes);
+    newPostPage = newPostPage.replaceAll("[placeholder-id]", post.id);
+    newPostPage = newPostPage.replace("[placeholder-content]", parseMarkdown(post.content));
     if (post.type == 2) {
-        postPage = postPage.replaceAll("[placeholder-post-icon-src]", "/assets/hidden.svg");
-        postPage = postPage.replaceAll("[placeholder-post-icon-title]", "Unlisted Post");
-        postPage = postPage.replaceAll("[placeholder-post-icon-visible]", "");
+        newPostPage = newPostPage.replaceAll("[placeholder-post-icon-src]", "/assets/hidden.svg");
+        newPostPage = newPostPage.replaceAll("[placeholder-post-icon-title]", "Unlisted Post");
+        newPostPage = newPostPage.replaceAll("[placeholder-post-icon-visible]", "");
     } else if (post.type == 3) {
-        postPage = postPage.replaceAll("[placeholder-post-icon-src]", "/assets/pin.svg");
-        postPage = postPage.replaceAll("[placeholder-post-icon-title]", "Pinned");
-        postPage = postPage.replaceAll("[placeholder-post-icon-visible]", "");
+        newPostPage = newPostPage.replaceAll("[placeholder-post-icon-src]", "/assets/pin.svg");
+        newPostPage = newPostPage.replaceAll("[placeholder-post-icon-title]", "Pinned");
+        newPostPage = newPostPage.replaceAll("[placeholder-post-icon-visible]", "");
     } else {
-        postPage = postPage.replaceAll("[placeholder-post-icon-src]", "");
-        postPage = postPage.replaceAll("[placeholder-post-icon-title]", "");
-        postPage = postPage.replaceAll("[placeholder-post-icon-visible]", "hidden");
+        newPostPage = newPostPage.replaceAll("[placeholder-post-icon-src]", "");
+        newPostPage = newPostPage.replaceAll("[placeholder-post-icon-title]", "");
+        newPostPage = newPostPage.replaceAll("[placeholder-post-icon-visible]", "hidden");
     }
-    postPage = postPage.replaceAll("[placeholder-post-icon-src]", post.content);
+    newPostPage = newPostPage.replaceAll("[placeholder-post-icon-src]", post.content);
 
-    corePage = corePage.replaceAll("[placeholder-content]", postPage);
-
-    return corePage;
+    return corePage.replaceAll("[placeholder-content]", newPostPage);
 }
 
 /**
@@ -575,17 +563,21 @@ async function generatePostPage(id) {
  * @returns {Promise<string>}
  */
 async function generate404Page() {
-    let corePage = CORE_PAGE;
-
-    corePage = await fillCorePage(corePage);
-
-    let notFoundPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "404.html"), "utf-8");
-
     notFoundPage = notFoundPage.replaceAll("[placeholder-content]", parseMarkdown((await getPost("404")).content));
+    return corePage.replaceAll("[placeholder-content]", notFoundPage);
+}
 
-    corePage = corePage.replaceAll("[placeholder-content]", notFoundPage);
+// TODO: Replace these synchronous reads with async reads
+async function loadPageFiles() {
+    corePage = await fillCorePage(fs.readFileSync(path.join(filesRoot, "public", "pages", "core", "core.html"), "utf-8"));
 
-    return corePage;
+    listPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "list", "list.html"), "utf-8");
+    listPagePost = fs.readFileSync(path.join(filesRoot, "public", "pages", "list", "listpost.html"), "utf-8");
+
+    postPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "post", "post.html"), "utf-8");
+
+    notFoundPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "404.html"), "utf-8");
+    notFoundPage = generate404Page();
 }
 
 // Handlers
@@ -639,6 +631,12 @@ function registerRoutes() {
                 }
 
                 let editedPost = await modifyPost(req.body.id, req.body.type, req.body.title, req.body.content);
+
+                // Update pages if certain posts were updated
+                if (req.body.id == "sidebar" || req.body.id == "404") {
+                    await loadPageFiles();
+                }
+
                 res.status(200).send(editedPost.id);
             } else {
                 res.status(401).send("Password is incorrect.");
@@ -905,7 +903,7 @@ function registerRoutes() {
 
     // 404 page
     app.all('/{*splat}', async (req, res) => {
-        res.type("html").send(await generate404Page());
+        res.type("html").send(notFoundPage);
     });
 
 }
@@ -929,6 +927,8 @@ async function start() {
     } catch (err) {
         console.error(err.message);
     }
+
+    await loadPageFiles();
 
     await injectIndexStyles();
 
