@@ -558,6 +558,14 @@ async function generatePostPage(id) {
 }
 
 /**
+ * Generates HTML for the Search page.
+ * @returns {string}
+ */
+function generateSearchPage() {
+    return corePage.replaceAll("[placeholder-content]", searchPage);
+}
+
+/**
  * Generates HTML for the 404 page.
  * @returns {Promise<string>}
  */
@@ -565,6 +573,8 @@ async function generate404Page() {
     notFoundPage = notFoundPage.replaceAll("[placeholder-content]", parseMarkdown((await getPost("404")).content));
     return corePage.replaceAll("[placeholder-content]", notFoundPage);
 }
+
+
 
 // TODO: Replace these synchronous reads with async reads
 async function loadPageFiles() {
@@ -575,8 +585,11 @@ async function loadPageFiles() {
 
     postPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "post", "post.html"), "utf-8");
 
+    searchPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "search", "search.html"), "utf-8");
+    searchPage = generateSearchPage();
+
     notFoundPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "404.html"), "utf-8");
-    notFoundPage = generate404Page();
+    notFoundPage = await generate404Page();
 }
 
 // Handlers
@@ -879,7 +892,7 @@ function registerRoutes() {
     });
 
     app.get("/search", (req, res) => {
-        res.type("html").send(indexFile);
+        res.type("html").send(searchPage);
     });
 
     app.get("/settings", (req, res) => {
