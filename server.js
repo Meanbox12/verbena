@@ -27,7 +27,6 @@ let postPage;
 let editPage;
 let searchPage;
 let adminPage;
-let errorPage;
 let notFoundPage;
 
 let db;
