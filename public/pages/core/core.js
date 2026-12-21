@@ -90,3 +90,12 @@ function getCookie(name) {
     }
     return null;
 }
+
+/**
+ * Fetches a post from the server.
+ * @param {string} id
+ * @returns {Promise<JSON>}
+ */
+async function getPost(id) {
+    return await fetchApi(`post/${id}`);
+}

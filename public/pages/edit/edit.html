@@ -1,11 +1,9 @@
-<!-- TODO: Write in placeholders on this page -->
-
-<div id="edit-page" class="page" style="display: none;">
+<div id="edit-page" class="page hidden">
 
     <div id="edit-page-header">
         <div>
-            <button id="edit-page-return" class="normal-text text-button">Home</button>
-            <button id="edit-page-post-return" class="normal-text text-button" style="display: none;"></button>
+            <a href="/"><button class="normal-text text-button return-button">Home</button></a>
+            <a id="edit-page-post-return-link"><button id="edit-page-post-return" class="normal-text text-button" style="display: none;"></button></a>
         </div>
         <div>
             <button id="edit-page-inputs-open" class="small-text text-button">Editor</button>
@@ -83,3 +81,11 @@
 
     </div>
 </div>
+
+<div id="edit-page-javascript" class="page">
+    <p class="normal-text">Your browser does not appear to support JavaScript, so the Edit page is unavailable.</p>
+    <a href="/"><button class="normal-text text-button">Home</button></a>
+</div>
+
+<script src="/marked/marked.js"></script>
+<script src="/pages/edit/edit.js"></script>

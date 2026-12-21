@@ -582,6 +582,8 @@ async function loadPageFiles() {
 
     postPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "post", "post.html"), "utf-8");
 
+    editPage = corePage.replaceAll("[placeholder-content]", fs.readFileSync(path.join(filesRoot, "public", "pages", "edit", "edit.html"), "utf-8"));
+
     searchPage = fs.readFileSync(path.join(filesRoot, "public", "pages", "search", "search.html"), "utf-8");
     searchPage = generateSearchPage();
 
@@ -886,7 +888,7 @@ function registerRoutes() {
     });
 
     app.get("/edit", (req, res) => {
-        res.type("html").send(indexFile);
+        res.type("html").send(editPage);
     });
 
     app.get("/search", async (req, res) => {
