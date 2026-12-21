@@ -573,8 +573,6 @@ async function generate404Page() {
     return corePage.replaceAll("[placeholder-content]", notFoundPage);
 }
 
-
-
 // TODO: Replace these synchronous reads with async reads
 async function loadPageFiles() {
     corePage = await fillCorePage(fs.readFileSync(path.join(filesRoot, "public", "pages", "core", "core.html"), "utf-8"));
@@ -591,7 +589,53 @@ async function loadPageFiles() {
     notFoundPage = await generate404Page();
 }
 
+// TODO: Implement different search types (exact, case-sensitive, words don't have to be together, etc)
+async function searchPosts(query, type, startDate, endDate) {
+
+    if (!(query && type)) {
+        throw new Error("Searches must have a type and a query.");
+    }
+
+    let dbString = "SELECT * FROM posts WHERE ";
+    let dbStringParams = [`%${query}%`];
+
+    if (type == 1) {
+        dbString += "(LOWER(title) LIKE LOWER(?))";
+    } else if (type == 2) {
+        dbString += "(LOWER(content) LIKE LOWER(?))";
+    } else if (type == 3) {
+        dbString += "(LOWER(title) LIKE LOWER(?) OR LOWER(content) LIKE LOWER(?))";
+        dbStringParams.push(`%${queryStr}%`);
+    } else {
+        throw new Error("Invalid type.");
+    }
+
+    if (startDate) {
+        if (!Number.isNaN(Number.parseFloat(startDate))) {
+            dbString += " AND (created_at >= ?)";
+            dbStringParams.push(startDate);
+        } else {
+            throw new TypeError("Start Date must be a number.");
+        }
+    }
+
+    if (endDate) {
+        if (!Number.isNaN(Number.parseFloat(endDate))) {
+            dbString += " AND (created_at <= ?)"
+            dbStringParams.push(endDate);
+        } else {
+            throw new TypeError("End Date must be a number.");
+        }
+    }
+
+    dbString += " ORDER BY created_at DESC";
+    
+    return await dbAll(dbString, dbStringParams);
+}
+
 // Handlers
+
+// TODO: Send generic error messages
 
 /**
  * Registers the regular server routes.
@@ -717,54 +761,9 @@ function registerRoutes() {
         }
     });
 
-    // TODO: Implement different search types (exact, case-sensitive, words don't have to be together, etc)
     app.get("/api/search", async (req, res) => {
-
-        let queryParams = req.query;
-
-        if (!(queryParams?.query && queryParams?.type)) {
-            return res.status(400).send("Search queries must have a type and a query.");
-        }
-
-        let queryStr = queryParams.query;
-        let type = queryParams.type;
-        let startDate = queryParams.startDate;
-        let endDate = queryParams.endDate;
-
-        let dbString = "SELECT * FROM posts WHERE ";
-        let dbStringParams = [`%${queryStr}%`];
-
-        if (type == 1) {
-            dbString += "(LOWER(title) LIKE LOWER(?))";
-        } else if (type == 2) {
-            dbString += "(LOWER(content) LIKE LOWER(?))";
-        } else if (type == 3) {
-            dbString += "(LOWER(title) LIKE LOWER(?) OR LOWER(content) LIKE LOWER(?))";
-            dbStringParams.push(`%${queryStr}%`);
-        } else {
-            return res.status(400).send("Invalid search type.");
-        }
-
-        if (startDate) {
-            if (!Number.isNaN(Number.parseFloat(startDate))) {
-                dbString += " AND (created_at >= ?)";
-                dbStringParams.push(startDate);
-            } else {
-                return res.status(400).send("Start Date must be a number.");
-            }
-        }
-
-        if (endDate) {
-            if (!Number.isNaN(Number.parseFloat(endDate))) {
-                dbString += " AND (created_at <= ?)"
-                dbStringParams.push(endDate);
-            } else {
-                return res.status(400).send("End Date must be a number.");
-            }
-        }
-
         try {
-            res.status(200).send(await dbAll(dbString, dbStringParams));
+            res.status(200).send(await searchPosts(req.query.query, req.query.type, req.query.startDate, req.query.endDate));
         } catch (err) {
             console.error(err);
             res.status(500).send(err.message);
@@ -891,59 +890,8 @@ function registerRoutes() {
     });
 
     app.get("/search", async (req, res) => {
-
-        // TODO: Turn this into a function instead of duplicating it
-        if (req.query) {
-            let queryParams = req.query;
-
-            if (!(queryParams?.query && queryParams?.type)) {
-                return res.status(400).send("Search queries must have a type and a query.");
-            }
-
-            let queryStr = queryParams.query;
-            let type = queryParams.type;
-            let startDate = queryParams.startDate;
-            let endDate = queryParams.endDate;
-
-            let dbString = "SELECT * FROM posts WHERE ";
-            let dbStringParams = [`%${queryStr}%`];
-
-            if (type == 1) {
-                dbString += "(LOWER(title) LIKE LOWER(?))";
-            } else if (type == 2) {
-                dbString += "(LOWER(content) LIKE LOWER(?))";
-            } else if (type == 3) {
-                dbString += "(LOWER(title) LIKE LOWER(?) OR LOWER(content) LIKE LOWER(?))";
-                dbStringParams.push(`%${queryStr}%`);
-            } else {
-                return res.status(400).send("Invalid search type.");
-            }
-
-            if (startDate) {
-                if (!Number.isNaN(Number.parseFloat(startDate))) {
-                    dbString += " AND (created_at >= ?)";
-                    dbStringParams.push(startDate);
-                } else {
-                    return res.status(400).send("Start Date must be a number.");
-                }
-            }
-
-            if (endDate) {
-                if (!Number.isNaN(Number.parseFloat(endDate))) {
-                    dbString += " AND (created_at <= ?)"
-                    dbStringParams.push(endDate);
-                } else {
-                    return res.status(400).send("End Date must be a number.");
-                }
-            }
-
-            try {
-                res.type("html").send(await generateListPage(await dbAll(dbString, dbStringParams)));
-                // res.status(200).send(await dbAll(dbString, dbStringParams));
-            } catch (err) {
-                console.error(err);
-                res.status(500).send(err.message);
-            }
+        if (req.query?.query && req.query.type) {
+            res.type("html").send(await generateListPage(await searchPosts(req.query.query, req.query.type, req.query.startDate, req.query.endDate)));
         } else {
             res.type("html").send(searchPage);
         }
