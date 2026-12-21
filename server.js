@@ -479,15 +479,14 @@ async function fillCorePage(page) {
 
 /**
  * Generates HTML for the List page.
+ * @param {Array} posts The posts to fill the page with.
  * @returns {Promise<string>}
  */
-async function generateListPage() {
-
-    let postsArray = (await dbAll("SELECT * FROM posts WHERE type = 3 ORDER BY created_at DESC")).concat((await dbAll("SELECT * FROM posts WHERE type == 1 ORDER BY created_at DESC")));
+async function generateListPage(posts) {
 
     let postsHtmlString = "";
 
-    for (let post of postsArray) {
+    for (let post of posts) {
         let postString = listPagePost;
 
         let creationDate = new Date(Math.round(post.created_at)).toLocaleString();
@@ -891,8 +890,63 @@ function registerRoutes() {
         res.type("html").send(indexFile);
     });
 
-    app.get("/search", (req, res) => {
-        res.type("html").send(searchPage);
+    app.get("/search", async (req, res) => {
+
+        // TODO: Turn this into a function instead of duplicating it
+        if (req.query) {
+            let queryParams = req.query;
+
+            if (!(queryParams?.query && queryParams?.type)) {
+                return res.status(400).send("Search queries must have a type and a query.");
+            }
+
+            let queryStr = queryParams.query;
+            let type = queryParams.type;
+            let startDate = queryParams.startDate;
+            let endDate = queryParams.endDate;
+
+            let dbString = "SELECT * FROM posts WHERE ";
+            let dbStringParams = [`%${queryStr}%`];
+
+            if (type == 1) {
+                dbString += "(LOWER(title) LIKE LOWER(?))";
+            } else if (type == 2) {
+                dbString += "(LOWER(content) LIKE LOWER(?))";
+            } else if (type == 3) {
+                dbString += "(LOWER(title) LIKE LOWER(?) OR LOWER(content) LIKE LOWER(?))";
+                dbStringParams.push(`%${queryStr}%`);
+            } else {
+                return res.status(400).send("Invalid search type.");
+            }
+
+            if (startDate) {
+                if (!Number.isNaN(Number.parseFloat(startDate))) {
+                    dbString += " AND (created_at >= ?)";
+                    dbStringParams.push(startDate);
+                } else {
+                    return res.status(400).send("Start Date must be a number.");
+                }
+            }
+
+            if (endDate) {
+                if (!Number.isNaN(Number.parseFloat(endDate))) {
+                    dbString += " AND (created_at <= ?)"
+                    dbStringParams.push(endDate);
+                } else {
+                    return res.status(400).send("End Date must be a number.");
+                }
+            }
+
+            try {
+                res.type("html").send(await generateListPage(await dbAll(dbString, dbStringParams)));
+                // res.status(200).send(await dbAll(dbString, dbStringParams));
+            } catch (err) {
+                console.error(err);
+                res.status(500).send(err.message);
+            }
+        } else {
+            res.type("html").send(searchPage);
+        }
     });
 
     app.get("/settings", (req, res) => {
@@ -903,8 +957,12 @@ function registerRoutes() {
         res.type("html").send(indexFile);
     });
 
+    app.get("/old", (req, res) => {
+        res.type("html").send(indexFile);
+    });
+
     app.get("/", async (req, res) => {
-        res.type("html").send(await generateListPage());
+        res.type("html").send(await generateListPage((await dbAll("SELECT * FROM posts WHERE type = 3 ORDER BY created_at DESC")).concat((await dbAll("SELECT * FROM posts WHERE type == 1 ORDER BY created_at DESC")))));
     });
 
     app.use("/uploads", express.static(path.join(filesRoot, "public", "uploads")));

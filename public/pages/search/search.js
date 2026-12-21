@@ -1,5 +1,3 @@
-// TODO: Add an alert that covers the page if browser does not support JS
-
 const searchPage = document.getElementById("search-page");
 const searchPageJavascript = document.getElementById("search-page-javascript");
 const searchPageInput = document.getElementById("search-page-input");
