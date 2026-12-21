@@ -1,6 +1,7 @@
 // TODO: Add an alert that covers the page if browser does not support JS
 
 const searchPage = document.getElementById("search-page");
+const searchPageJavascript = document.getElementById("search-page-javascript");
 const searchPageInput = document.getElementById("search-page-input");
 const searchPageInputClear = document.getElementById("search-page-input-clear");
 const searchPageTypeSelect = document.getElementById("search-page-type-select");
@@ -60,14 +61,16 @@ searchPageSubmit.addEventListener("click", async function () {
         if (searchPosts == "") {
             searchPageResponse.innerText = "No posts were found for your search.";
         } else {
-            // TODO: Show the List page properly
-            showListPage(false, searchPosts, 0, true);
-            pushHistoryState(`/search?type=${type}&query=${query}${!Number.isNaN(startDate) ? "&startDate=" + startDate : ""}${!Number.isNaN(endDate) ? "&endDate=" + endDate : ""}`, 1, { "posts": searchPosts, "search": true });
-
+            window.location.href = `/search?type=${type}&query=${query}${!Number.isNaN(startDate) ? "&startDate=" + startDate : ""}${!Number.isNaN(endDate) ? "&endDate=" + endDate : ""}`;
         }
     } catch (err) {
         console.error(err);
         searchPage.innerText = "Error: " + err;
     }
 
+});
+
+window.addEventListener("DOMContentLoaded", function() {
+    searchPageJavascript.style.display = "none";
+    searchPage.style.display = "block";
 });

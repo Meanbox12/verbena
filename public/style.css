@@ -199,9 +199,7 @@ textarea {
     gap: 8px;
 }
 
-#post-page-return,
-#edit-page-return,
-#search-page-return {
+.return-button {
     margin-bottom: 20px;
 }
 

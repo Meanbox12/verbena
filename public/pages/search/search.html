@@ -1,5 +1,5 @@
-<div id="search-page" class="page">
-    <a href="/"><button id="search-page-return" class="normal-text text-button">Home</button></a>
+<div id="search-page" class="page" style="display: none;">
+    <a href="/"><button class="normal-text text-button return-button">Home</button></a>
     <p class="large-text page-title">Advanced Search</p>
     <hr>
 
@@ -26,6 +26,11 @@
     <button id="search-page-submit" class="large-text text-button bottom-button">Search</button>
 
     <p id="search-page-response" class="code-text"></p>
-
-    <script src="/pages/search/search.js"></script>
 </div>
+
+<div id="search-page-javascript" class="page">
+    <p class="normal-text">Your browser does not appear to support JavaScript, so the Search page is unavailable.</p>
+    <a href="/"><button class="normal-text text-button">Home</button></a>
+</div>
+
+<script src="/pages/search/search.js"></script>
